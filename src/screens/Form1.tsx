@@ -494,6 +494,8 @@ export default function Form1() {
       const raw = await res.text();
       const data = safeJsonParse(raw);
 
+      console.log('FORM1',data)
+
       if (data && data.responseCode === 2000 && data.items) {
         setQuestions(data.items);
 
@@ -518,7 +520,7 @@ export default function Form1() {
           fetchQuestionById(stepsArray[0].questionid, userId, bearerToken);
         }
       } else {
-        console.warn('GetForm1QuestionMaster returned', raw);
+       // console.warn('GetForm1QuestionMaster returned', raw);
       }
     } catch (err) {
       console.error('Error fetchSteps:', err);

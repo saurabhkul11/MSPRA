@@ -192,7 +192,8 @@ const BDOPreviewScreen = ({ route, navigation }: any) => {
         String(result?.formQuestionID?.[0]?.isFromFinalSubmitFlag ?? '0') ===
           '1',
       );
-    } catch (error: any) {
+    }
+     catch (error: any) {
       console.log('Preview BDO Form API Error:', error);
 
       Alert.alert(
@@ -206,7 +207,8 @@ const BDOPreviewScreen = ({ route, navigation }: any) => {
       // );
 
       setPreviewData(null);
-    } finally {
+    } 
+    finally {
       setLoading(false);
     }
   };

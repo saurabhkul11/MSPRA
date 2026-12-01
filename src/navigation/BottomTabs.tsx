@@ -6,20 +6,24 @@ import React from 'react';
 import { View, Text, TouchableOpacity, Image } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import Ionicons from 'react-native-vector-icons/Ionicons';
-import { DrawerActions, useNavigation } from '@react-navigation/native';
+import {
+  DrawerActions,
+  useFocusEffect,
+  useNavigation,
+} from '@react-navigation/native';
 
 import DashboardScreen from '../screens/DashboardScreen';
 import ProfileScreen from '../screens/ProfileScreen';
 import Mul_Prashnavali from '../screens/Mul_Prashnavali';
 import FormScreen from '../screens/FormScreen';
+import PhaseTwoMainScreen from '../screens/PhaseTwoMainScreen';
 
 export type BottomTabParamList = {
   DashboardTab: undefined;
-  FormTab: undefined;
+  PhaseTwoMainScreen: undefined;
   MulPrashnavaliTab: undefined;
   ProfileTab: undefined;
 };
-
 
 const Tab = createBottomTabNavigator();
 
@@ -32,16 +36,32 @@ const BottomTabs = ({ route }: any) => {
   console.log('🟢 BottomTabs userID:', userID);
   console.log('🟢 BottomTabs bearerToken:', bearerToken);
 
-  const [currentTab, setCurrentTab] = React.useState('DashboardTab');
+  const initialTab =
+    route?.params?.initialTab === 'PhaseTwoMainScreen'
+      ? 'PhaseTwoMainScreen'
+      : 'DashboardTab';
+  const [currentTab, setCurrentTab] = React.useState(initialTab);
 
+  const tabNavigationRef = React.useRef<any>(null);
 
+  useFocusEffect(
+    React.useCallback(() => {
+      const targetTab =
+        route?.params?.initialTab === 'PhaseTwoMainScreen'
+          ? 'PhaseTwoMainScreen'
+          : 'DashboardTab';
 
-  
+      setCurrentTab(targetTab);
+
+      tabNavigationRef.current?.navigate(targetTab);
+    }, [route?.params?.initialTab]),
+  );
+
   const getHeaderTitle = (): string => {
     switch (currentTab) {
       case 'DashboardTab':
-        return 'मुख्यपृष्ठ';
-         case 'FormTab':
+        return 'मुख्य स्पर्धा प्रश्नावली';
+      case 'PhaseTwoMainScreen':
         return 'पूर्व प्रश्नावली';
       case 'MulPrashnavaliTab':
         return 'मूळ प्रश्नावली';
@@ -62,7 +82,9 @@ const BottomTabs = ({ route }: any) => {
         paddingHorizontal: 15,
       }}
     >
-      <TouchableOpacity onPress={() => navigation.dispatch(DrawerActions.toggleDrawer())}>
+      <TouchableOpacity
+        onPress={() => navigation.dispatch(DrawerActions.toggleDrawer())}
+      >
         <Ionicons name="menu" size={26} color="#fff" />
       </TouchableOpacity>
       <Text
@@ -83,8 +105,10 @@ const BottomTabs = ({ route }: any) => {
       {/* <HeaderBar /> */}
 
       <Tab.Navigator
+        key={initialTab}
+        initialRouteName={initialTab}
         screenListeners={{
-          state: (e) => {
+          state: e => {
             const index = e.data.state.index;
             const routeName = e.data.state.routeNames[index];
             setCurrentTab(routeName);
@@ -98,17 +122,14 @@ const BottomTabs = ({ route }: any) => {
               iconSource = focused
                 ? require('../assets/icons/home1.png')
                 : require('../assets/icons/home1.png');
-
-            } else if (route.name === 'FormTab') {
+            } else if (route.name === 'PhaseTwoMainScreen') {
               iconSource = focused
                 ? require('../assets/icons/formicon.png')
                 : require('../assets/icons/formicon.png');
-
             } else if (route.name === 'MulPrashnavaliTab') {
               iconSource = focused
                 ? require('../assets/icons/formicon.png')
                 : require('../assets/icons/formicon.png');
-
             } else if (route.name === 'ProfileTab') {
               iconSource = focused
                 ? require('../assets/icons/profile1.png')
@@ -135,23 +156,15 @@ const BottomTabs = ({ route }: any) => {
         <Tab.Screen
           name="DashboardTab"
           component={DashboardScreen}
-          options={{ title: 'मुख्यपृष्ठ' }}
+          options={{ title: 'मुख्य स्पर्धा प्रश्नावली' }}
           initialParams={{ userID, bearerToken }}
         />
         <Tab.Screen
-          name="FormTab"
-          component={FormScreen}
+          name="PhaseTwoMainScreen"
+          component={PhaseTwoMainScreen}
           options={{ title: 'पूर्व प्रश्नावली' }}
           initialParams={{ userID, bearerToken }}
         />
-        <Tab.Screen
-          name="MulPrashnavaliTab"
-          component={Mul_Prashnavali}
-          options={{ title: 'मूळ प्रश्नावली' }}
-          initialParams={{ userID, bearerToken }}
-        />
-
-        
 
         <Tab.Screen
           name="ProfileTab"

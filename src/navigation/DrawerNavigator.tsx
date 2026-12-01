@@ -46,7 +46,6 @@ const DrawerNavigator: React.FC<DrawerNavigatorProps> = ({
   const { logout } = useAuth();
   const [logoutModalVisible, setLogoutModalVisible] = useState(false);
 
-
   const handleLogout = () => {
     setLogoutModalVisible(true);
   };
@@ -71,30 +70,34 @@ const DrawerNavigator: React.FC<DrawerNavigatorProps> = ({
   return (
     <SafeAreaView style={{ flex: 1 }} edges={['top']}>
       <Drawer.Navigator
-        initialRouteName="मुख्यपृष्ठ"
+        initialRouteName="मुख्य स्पर्धा प्रश्नावली"
         screenOptions={{
           headerShown: false,
           drawerType: 'front',
         }}
-         drawerContent={props => (
-        <CustomDrawerNew
-          {...props}
-          handleLogout={handleLogout}
-        />
-      )}
+        drawerContent={props => (
+          <CustomDrawerNew {...props} handleLogout={handleLogout} />
+        )}
       >
-        {/* मुख्यपृष्ठ */}
+
         <Drawer.Screen
-          name="मुख्यपृष्ठ"
+          name="मुख्य स्पर्धा प्रश्नावली"
           component={BottomTabs}
-          initialParams={{ userID, bearerToken }}
+          initialParams={{
+            userID,
+            bearerToken,
+            initialTab: 'DashboardTab',
+          }}
         />
 
-        {/* पूर्व प्रश्नावली */}
         <Drawer.Screen
           name="पूर्व प्रश्नावली"
-          component={FormScreen}
-          initialParams={{ userID, bearerToken }}
+          component={BottomTabs}
+          initialParams={{
+            userID,
+            bearerToken,
+            initialTab: 'PhaseTwoMainScreen',
+          }}
         />
 
         <Drawer.Screen
@@ -103,13 +106,6 @@ const DrawerNavigator: React.FC<DrawerNavigatorProps> = ({
           initialParams={{ userID, bearerToken }}
         />
 
-        {/* <Drawer.Screen
-          name="News Fields"
-          component={NewsFieldScreen}
-          initialParams={{ userID, bearerToken }}
-        /> */}
-
-        {/* Profile */}
         <Drawer.Screen
           name="प्रोफाइल"
           component={ProfileScreen}

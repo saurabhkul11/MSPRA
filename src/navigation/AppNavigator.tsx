@@ -43,6 +43,10 @@ import StateForm from "../screens/StateForm";
 import StatePreviewScreen from "../screens/StatePreviewScreen";
 import StateDashboard from "../screens/StateDashboard";
 import CEODashboard from "../screens/CEODashboard";
+import PhaseTwoScreen from "../screens/PhaseTwoScreen";
+import PhaseTwoMainScreen from "../screens/PhaseTwoMainScreen";
+import NewPhaseTwoScreen from "../screens/NewPhaseTwoScreen";
+import PhaseTwoPreviewScreen from "../screens/PhaseTwoPreviewScreen";
 
 export type RootStackParamList = {
   Splash: undefined;
@@ -83,6 +87,10 @@ export type RootStackParamList = {
   StatePreviewScreen:undefined
   StateDashboard:undefined
   CEODashboard:undefined
+  PhaseTwoScreen:undefined
+  PhaseTwoMainScreen:undefined
+  NewPhaseTwoScreen:undefined
+  PhaseTwoPreviewScreen:undefined
 
 
 };
@@ -352,6 +360,14 @@ useEffect(() => {
           <Stack.Screen name="Form7" component={Form7} />
           <Stack.Screen name="Form8" component={Form8} />
           <Stack.Screen name="NewsFieldScreen" component={NewsFieldScreen} />
+
+          <Stack.Screen name="PhaseTwoScreen" component ={PhaseTwoScreen} />
+
+          <Stack.Screen name="PhaseTwoMainScreen" component={PhaseTwoMainScreen} />
+
+          <Stack.Screen name="NewPhaseTwoScreen" component={NewPhaseTwoScreen}/>
+
+          <Stack.Screen name="PhaseTwoPreviewScreen" component={PhaseTwoPreviewScreen} />
 
         </>
       )}

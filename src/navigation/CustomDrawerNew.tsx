@@ -22,9 +22,8 @@ const CustomDrawerNew = (props: any) => {
       {...props}
       contentContainerStyle={drawerStyles.container}>
 
-      {/* मुख्यपृष्ठ */}
       <DrawerItem
-        label="मुख्यपृष्ठ"
+        label="मुख्य स्पर्धा प्रश्नावली"
         icon={({size}) => (
           <Icon
             name="home-outline"
@@ -35,12 +34,11 @@ const CustomDrawerNew = (props: any) => {
         labelStyle={drawerStyles.drawerLabel}
         style={drawerStyles.drawerItem}
         onPress={() => {
-          navigation.navigate('मुख्यपृष्ठ');
+          navigation.navigate('मुख्य स्पर्धा प्रश्नावली');
           navigation.closeDrawer();
         }}
       />
 
-      {/* पूर्व प्रश्नावली */}
       <DrawerItem
         label="पूर्व प्रश्नावली"
         icon={({size}) => (
@@ -57,43 +55,6 @@ const CustomDrawerNew = (props: any) => {
           navigation.closeDrawer();
         }}
       />
-
-      {/* मूळ प्रश्नावली */}
-      <DrawerItem
-        label="मूळ प्रश्नावली"
-        icon={({size}) => (
-          <Icon
-            name="file-document-edit-outline"
-            size={size}
-            color="#64748B"
-          />
-        )}
-        labelStyle={drawerStyles.drawerLabel}
-        style={drawerStyles.drawerItem}
-        onPress={() => {
-          navigation.navigate('मूळ प्रश्नावली');
-          navigation.closeDrawer();
-        }}
-      />
-
-      {/* <DrawerItem
-        label="News Fields"
-        icon={({size}) => (
-          <Icon
-            name="newspaper-variant-outline"
-            size={size}
-            color="#64748B"
-          />
-        )}
-        labelStyle={drawerStyles.drawerLabel}
-        style={drawerStyles.drawerItem}
-        onPress={() => {
-          navigation.navigate('News Fields');
-          navigation.closeDrawer();
-        }}
-      /> */}
-
-      {/* प्रोफाइल */}
       <DrawerItem
         label="प्रोफाइल"
         icon={({size}) => (
@@ -111,7 +72,6 @@ const CustomDrawerNew = (props: any) => {
         }}
       />
 
-      {/* Logout */}
       <DrawerItem
         label="लॉग आऊट"
         icon={({size}) => (
