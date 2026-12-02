@@ -4,7 +4,7 @@
 // src/navigation/DrawerNavigator.tsx
 import React, { useState } from 'react';
 import { createDrawerNavigator } from '@react-navigation/drawer';
-import BottomTabs from './BottomTabs';
+//import BottomTabs from './BottomTabs';
 import FormScreen from '../screens/FormScreen';
 //import Mul_Prashnavali from '../screens/Mul_Prashnavali';
 import ProfileScreen from '../screens/ProfileScreen';
@@ -28,6 +28,8 @@ import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import CustomDrawerContent from './CustomDrawerContent';
 import CustomDrawerNew from './CustomDrawerNew';
 import NewsFieldScreen from '../screens/NewsFieldScreen';
+import DashboardScreen from '../screens/DashboardScreen';
+import PhaseTwoMainScreen from '../screens/PhaseTwoMainScreen';
 
 interface DrawerNavigatorProps {
   userID: string;
@@ -56,15 +58,15 @@ const DrawerNavigator: React.FC<DrawerNavigatorProps> = ({
     //navigation.replace('Home',{userID,bearerToken});
   };
 
-  const handleConfirmLogout = () => {
+  const handleConfirmLogout = async () => {
     setLogoutModalVisible(false);
 
-    logout();
+   await logout();
 
-    navigation.reset({
-      index: 0,
-      routes: [{ name: 'Login' }],
-    });
+    // navigation.reset({
+    //   index: 0,
+    //   routes: [{ name: 'Login' }],
+    // });
   };
 
   return (
@@ -82,7 +84,7 @@ const DrawerNavigator: React.FC<DrawerNavigatorProps> = ({
 
         <Drawer.Screen
           name="मुख्य स्पर्धा प्रश्नावली"
-          component={BottomTabs}
+          component={DashboardScreen}
           initialParams={{
             userID,
             bearerToken,
@@ -92,7 +94,7 @@ const DrawerNavigator: React.FC<DrawerNavigatorProps> = ({
 
         <Drawer.Screen
           name="पूर्व प्रश्नावली"
-          component={BottomTabs}
+          component={PhaseTwoMainScreen}
           initialParams={{
             userID,
             bearerToken,

@@ -59,21 +59,16 @@ const COLORS = {
   primaryDark: '#084A8A',
   primaryLight: '#E6F1FB',
   completed: '#63B65D',
-
   background: '#F3F5F7',
   card: '#FFFFFF',
-
   textPrimary: '#202A33',
   textSecondary: '#687683',
   textMuted: '#8A959E',
-
   border: '#CDD6DE',
   inputBackground: '#FFFFFF',
   disabledBackground: '#EFF2F4',
-
   danger: '#D64545',
   dangerLight: '#FCEAEA',
-
   warning: '#A76500',
   warningLight: '#FFF3DD',
 };
@@ -91,7 +86,6 @@ const NewPhaseTwoScreen = ({ route, navigation }: any) => {
   const [questionList, setQuestionList] = useState<QuestionItem[]>([]);
   const [activeForm, setActiveForm] = useState(1);
   const [loading, setLoading] = useState(false);
-  const [loadingQuestions, setLoadingQuestions] = useState(false);
   const [activeStepIndex, setActiveStepIndex] = useState<number>(0);
   const [steps, setSteps] = useState<Step[]>([]);
   const [elementValues, setElementValues] = useState<any[]>([]);
@@ -99,7 +93,6 @@ const NewPhaseTwoScreen = ({ route, navigation }: any) => {
   const [loadingDetails, setLoadingDetails] = useState<boolean>(false);
   const [openDropdownId, setOpenDropdownId] = useState<string | null>(null);
   const [bdoElementValues, setBdoElementValues] = useState<any[]>([]);
-  const [bdoRemark, setBdoRemark] = useState('');
   const [tableInputHeights, setTableInputHeights] = useState<{
     [key: string]: number;
   }>({});
@@ -108,9 +101,6 @@ const NewPhaseTwoScreen = ({ route, navigation }: any) => {
   const [previewFileName, setPreviewFileName] = useState('');
   const [isPdf, setIsPdf] = useState(false);
   const [isImage, setIsImage] = useState(false);
-
-  type SectionType = 'stage2' | null;
-  const [activeSection, setActiveSection] = useState<SectionType>('stage2');
 
   const [alertVisible, setAlertVisible] = useState(false);
   const [alertType, setAlertType] = useState<AlertType>('info');
@@ -122,7 +112,6 @@ const NewPhaseTwoScreen = ({ route, navigation }: any) => {
     [key: string]: string;
   }>({});
 
-  const [datePickerCell, setDatePickerCell] = useState<string | null>(null);
   const [answers, setAnswers] = useState<Record<string, any>>({});
 
   const [isProcessingImage, setIsProcessingImage] = useState(false);
@@ -244,7 +233,7 @@ const NewPhaseTwoScreen = ({ route, navigation }: any) => {
 
       const result = await response.json();
 
-      console.log('BDO Question List Response:', result);
+      console.log('FORM List Response:', result);
 
       if (result?.responseCode === 2000) {
         setQuestionList(result.items || []);
@@ -275,7 +264,7 @@ const NewPhaseTwoScreen = ({ route, navigation }: any) => {
         );
       }
     } catch (error) {
-      console.error('Get BDO Question List Error:', error);
+      console.error('Get FORM Question List Error:', error);
       Alert.alert('Error', 'Something went wrong while fetching questions.');
     } finally {
       setLoading(false);
@@ -398,8 +387,6 @@ const NewPhaseTwoScreen = ({ route, navigation }: any) => {
       const data = result?.data || [];
       setBdoElementValues(data);
 
-      //setBdoRemark(scrutinyRemark);
-
       console.log(
         'GetFormsAllElements RESPONSE:',
         JSON.stringify(result, null, 2),
@@ -457,13 +444,11 @@ const NewPhaseTwoScreen = ({ route, navigation }: any) => {
       if (result?.responseCode === 0) {
         const data = result?.items || [];
 
-        // Store table data separately for each month
         setAccordian211Data(prev => ({
           ...prev,
           [elementMasterId]: data,
         }));
 
-        // Set previously saved API values
         setTable211Values(prev => {
           const updated = { ...prev };
 
@@ -537,11 +522,9 @@ const NewPhaseTwoScreen = ({ route, navigation }: any) => {
 
     let imageUri = image.uri;
 
-    // Android local path
     if (imageUri.startsWith('/data/') || imageUri.startsWith('/storage/')) {
       imageUri = `file://${imageUri}`;
     }
-
     console.log('Opening preview:', imageUri);
 
     setPreviewImage(imageUri);
@@ -568,7 +551,6 @@ const NewPhaseTwoScreen = ({ route, navigation }: any) => {
       const failure = (error: any) => {
         console.log('High accuracy location error:', error);
 
-        // Fast fallback
         Geolocation.getCurrentPosition(
           success,
           fallbackError => {
@@ -587,7 +569,6 @@ const NewPhaseTwoScreen = ({ route, navigation }: any) => {
         );
       };
 
-      // First try high accuracy
       Geolocation.getCurrentPosition(success, failure, {
         enableHighAccuracy: true,
         timeout: 8000,
@@ -652,13 +633,7 @@ const NewPhaseTwoScreen = ({ route, navigation }: any) => {
         .filter(Boolean)
         .join(', ');
 
-      return {
-        fullAddress,
-        city,
-        state,
-        country,
-        postcode,
-      };
+      return { fullAddress, city, state, country, postcode };
     } catch (error) {
       console.log('Reverse geocoding error:', error);
 
@@ -1080,16 +1055,15 @@ const NewPhaseTwoScreen = ({ route, navigation }: any) => {
     }
   };
 
-  const handleBDOPreview = () => {
-    navigation.navigate('BDOPreviewScreen', {
-      villageId: route.params?.villageId,
-      villageName: route.params?.villageName,
+  const handlePreview = () => {
+    navigation.navigate('PhaseTwoPreviewScreen', {
+      villageId: villageId,
+      villageName: villageName,
       formNo: route.params?.formNo,
-      status: route.params?.status,
     });
   };
 
-  const handleBackToPanchayatList = () => {
+  const handleBack = () => {
     navigation.goBack();
   };
 
@@ -1150,104 +1124,6 @@ const NewPhaseTwoScreen = ({ route, navigation }: any) => {
     return payload;
   };
 
-  //   const getTextBoxPayload = (questionId: string) => {
-  //   return questionDetails
-  //     .filter(
-  //       (item: any) =>
-  //         Number(item.rdFormElementId) === 1 ||
-  //         (Number(item.rdFormElementId) === 5 &&
-  //           Number(item.rdTableElementId) === 1),
-  //     )
-  //     .map((item: any) => {
-  //       const isTableTextBox =
-  //         Number(item.rdFormElementId) === 5 &&
-  //         Number(item.rdTableElementId) === 1;
-
-  //       let value = '';
-
-  //       if (isTableTextBox) {
-  //         const key = getTableCellKey(item);
-
-  //         const localValue = tableCellValues[key];
-
-  //         const bdoValue = bdoElementValues.find(
-  //           x =>
-  //             String(x.elementMasterId) === String(item.elementmstid) &&
-  //             String(x.txtTableMstID) === String(item.tableMstId),
-  //         );
-
-  //         const apiValue =
-  //           bdoValue?.value ??
-  //           bdoValue?.Value ??
-  //           bdoValue?.apiValue?.value ??
-  //           bdoValue?.rdFormTextBoxSubmitVal ??
-  //           '';
-
-  //         value = localValue !== undefined ? localValue : apiValue;
-  //       } else {
-  //         const bdoValue = bdoElementValues.find(
-  //           x =>
-  //             String(x.elementMasterId) === String(item.elementmstid) &&
-  //             x.chkID === undefined,
-  //         );
-
-  //         value =
-  //           bdoValue?.value ??
-  //           item.apiValue?.value ??
-  //           item.rdFormTextBoxSubmitVal ??
-  //           '';
-  //       }
-
-  //       return {
-  //         FormNoVal: String(formNo),
-  //         ElementMasterId: String(item.elementmstid),
-  //         TableMstID: isTableTextBox ? String(item.tableMstId) : '0',
-  //         QuestionId: String(questionId),
-  //         textboxValue: String(value),
-  //         IsFromMobileApp: '1',
-  //       };
-  //     })
-  //     .filter((item: any) => item.textboxValue.trim() !== '');
-  // };
-
-  // const getDatePayload = (questionId: string) => {
-  //   return questionDetails
-  //     .filter((item: any) => Number(item.rdTableElementId) === 7)
-  //     .map((item: any) => {
-  //       const tableMstId = String(item.tableMstId ?? '0');
-
-  //       const bdoValue = bdoElementValues.find(
-  //         (x: any) =>
-  //           String(x.elementMasterId) === String(item.elementmstid) &&
-  //           String(x.questionId) === String(questionId) &&
-  //           String(x.txtTableMstID) === tableMstId,
-  //       );
-
-  //       // Find the latest selected value from table state
-  //       const tableCellKey = getTableCellKey(item);
-  //       const selectedValue = tableCellValues[tableCellKey];
-
-  //       const value =
-  //         selectedValue ??
-  //         bdoValue?.value ??
-  //         item.apiValue?.value ??
-  //         item.rdFormTextBoxSubmitVal ??
-  //         '';
-
-  //       const formatedValue = formatDate(value);
-  //       return {
-  //         FormNoVal: String(formNo),
-  //         ElementMasterId: String(item.elementmstid),
-  //         QuestionId: String(questionId),
-  //         dateValue: String(formatedValue || 'dd-mm-yyyy'),
-  //         TableMstID: String(item.tableMstId ?? '0'),
-  //         IsFromMobileApp: '1',
-  //       };
-  //     })
-  //     .filter((item: any) => item.dateValue);
-  // };
-
-  //working function for other part changing for 7.1
 
   const getDatePayload = (questionId: string) => {
     if (String(formNo) === '7' && String(questionId) === '1') {
@@ -1277,12 +1153,7 @@ const NewPhaseTwoScreen = ({ route, navigation }: any) => {
               ElementMasterId: elementMasterId,
               QuestionId: '1',
               dateValue: String(formatDate(value) || 'dd-mm-yyyy'),
-              TableMstID: String(
-                field.rdtblTableMstID ??
-                  field.tableMstId ??
-                  field.TableMstID ??
-                  '',
-              ),
+              TableMstID: String(field.rdTableMasterID ?? '0'),
               IsFromMobileApp: '1',
             });
           });
@@ -1290,6 +1161,8 @@ const NewPhaseTwoScreen = ({ route, navigation }: any) => {
 
       return payload;
     }
+
+    return [];
   };
 
   const getRadioPayload = (questionId: string) => {
@@ -1479,13 +1352,6 @@ const NewPhaseTwoScreen = ({ route, navigation }: any) => {
           tableData.forEach((field: any) => {
             if (Number(field.rdtblInputType) !== 1) return;
 
-            const tableMstID = String(
-              field.rdtblTableMstID ??
-                field.tableMstId ??
-                field.TableMstID ??
-                '',
-            );
-
             const masterId = String(field.rdTableMasterID);
 
             const value =
@@ -1494,7 +1360,7 @@ const NewPhaseTwoScreen = ({ route, navigation }: any) => {
             payload.push({
               FormNoVal: '7',
               ElementMasterId: elementMasterId,
-              TableMstID: tableMstID,
+              TableMstID: String(field.rdTableMasterID ?? '0'),
               QuestionId: '1',
               textboxValue: String(value),
               IsFromMobileApp: '1',
@@ -1502,11 +1368,9 @@ const NewPhaseTwoScreen = ({ route, navigation }: any) => {
           });
         });
 
-      // Do not filter empty values for this special case.
       return payload;
     }
 
-    // EXISTING CODE FOR ALL OTHER FORMS / QUESTIONS
     return questionDetails
       .filter(
         (item: any) =>
@@ -1583,7 +1447,6 @@ const NewPhaseTwoScreen = ({ route, navigation }: any) => {
     }[] = [];
 
     for (const q of questionDetails) {
-      // Only textbox
       if (Number(q.rdFormElementId ?? q.rdformelementid) !== 1) {
         continue;
       }
@@ -1636,7 +1499,6 @@ const NewPhaseTwoScreen = ({ route, navigation }: any) => {
       let lesserTotal = 0;
 
       for (const lesser of lesserFields) {
-        // Individual lesser cannot exceed greater
         if (lesser.value > greaterValue) {
           return {
             valid: false,
@@ -1650,7 +1512,6 @@ const NewPhaseTwoScreen = ({ route, navigation }: any) => {
         lesserTotal += lesser.value;
       }
 
-      // Combined lesser values cannot exceed greater
       if (lesserTotal > greaterValue) {
         const invalidField = lesserFields[lesserFields.length - 1];
 
@@ -1677,7 +1538,6 @@ const NewPhaseTwoScreen = ({ route, navigation }: any) => {
 
       if (!questionId) {
         Alert.alert('Error', 'Invalid question');
-        //showCustomAlert('error', 'Invalid question');
         return;
       }
 
@@ -1689,6 +1549,11 @@ const NewPhaseTwoScreen = ({ route, navigation }: any) => {
         }
 
         const elementMasterId = String(item.elementmstid);
+
+        if (isTextBoxReadOnly(elementMasterId)) {
+          continue;
+        }
+
         const bdoElement = bdoElementValues.find(
           x =>
             String(x.elementMasterId) === elementMasterId &&
@@ -1701,10 +1566,6 @@ const NewPhaseTwoScreen = ({ route, navigation }: any) => {
           value === undefined || value === null || String(value).trim() === '';
 
         if (isEmpty) {
-          // showCustomAlert(
-          //   'error',
-          //   `Please fill the textbox for \n${item.rdFormLableName}`,
-          // );
           Alert.alert(
             'Error',
             `Please fill the textbox for \n${item.rdFormLableName}`,
@@ -1749,6 +1610,10 @@ const NewPhaseTwoScreen = ({ route, navigation }: any) => {
 
         const elementMasterId = String(item.elementmstid);
 
+        if (isTextBoxReadOnly(elementMasterId)) {
+          continue;
+        }
+
         const bdoValue = bdoElementValues.find(
           x =>
             String(x.elementMasterId) === elementMasterId &&
@@ -1757,8 +1622,6 @@ const NewPhaseTwoScreen = ({ route, navigation }: any) => {
 
         let selectedValue = bdoValue?.value;
 
-        // If user has not manually selected anything,
-        // check the API dropdown list
         if (
           selectedValue === undefined ||
           selectedValue === null ||
@@ -1783,6 +1646,42 @@ const NewPhaseTwoScreen = ({ route, navigation }: any) => {
           String(selectedValue).trim() === '0';
 
         if (isEmpty) {
+          Alert.alert(
+            'Error',
+            `कृपया ${item.rdFormLableName || 'या प्रश्नाचे उत्तर'} निवडा`,
+          );
+
+          return;
+        }
+      }
+
+      for (const item of questionDetails) {
+        if (Number(item.rdFormElementId) !== 3) {
+          continue;
+        }
+
+        const elementMasterId = String(item.elementmstid);
+
+        // Skip validation when checkbox is read-only
+        if (isTextBoxReadOnly(elementMasterId)) {
+          continue;
+        }
+
+        const checkBoxList = item.apiValue?.checkBoxList || [];
+
+        const hasSelectedCheckbox = checkBoxList.some((check: any) => {
+          const bdoValue = bdoElementValues.find(
+            x =>
+              String(x.elementMasterId) === elementMasterId &&
+              String(x.chkID) === String(check.chkID),
+          );
+
+          const selectedValue = bdoValue?.chkVal ?? check.chkVal;
+
+          return String(selectedValue) === '1';
+        });
+
+        if (!hasSelectedCheckbox) {
           Alert.alert(
             'Error',
             `कृपया ${item.rdFormLableName || 'या प्रश्नाचे उत्तर'} निवडा`,
@@ -1851,11 +1750,6 @@ const NewPhaseTwoScreen = ({ route, navigation }: any) => {
           result?.responseMessage || 'Unable to submit data.',
         );
 
-        // showCustomAlert(
-        //   'error',
-        //   result?.responseMessage || 'Unable to submit Stage 2 data.',
-        // );
-
         return;
       }
 
@@ -1864,28 +1758,15 @@ const NewPhaseTwoScreen = ({ route, navigation }: any) => {
         result?.responseMessage || 'Stage 1 data submitted successfully.',
       );
 
-      // showCustomAlert(
-      //   'success',
-      //   result?.responseMessage || 'Stage 2 data submitted successfully.',
-      // );
 
-      setBdoRemark('');
       navigation.goBack();
-      // setTimeout(() => {
-      //   navigation.goBack();
-      // }, 2000);
     } catch (error: any) {
-      console.error('BDOScrutinySave ERROR:', error);
+      console.error('Phase2 SUBMIT ERROR:', error);
 
       Alert.alert(
         'Error',
         error?.message || 'Something went wrong while submitting data.',
       );
-
-      // showCustomAlert(
-      //   'error',
-      //   error?.message || 'Something went wrong while submitting data.',
-      // );
     } finally {
       setLoading(false);
     }
@@ -2231,12 +2112,101 @@ const NewPhaseTwoScreen = ({ route, navigation }: any) => {
       Alert.alert('Error', 'File selection failed');
     }
   };
+
   const isTextBoxReadOnly = (elementMasterId: string) => {
     const dropdown1 = bdoElementValues.find(
       x => String(x.elementMasterId) === '1',
     );
+    const dropdown2 = bdoElementValues.find(
+      x => String(x.elementMasterId) === '6',
+    );
 
-    if (elementMasterId === '4' && String(dropdown1?.value) === '1') {
+    const dropdown3 = bdoElementValues.find(
+      x => String(x.elementMasterId) === '18',
+    );
+    const dropdown4 = bdoElementValues.find(
+      x => String(x.elementMasterId) === '20',
+    );
+
+    const dropdown5 = bdoElementValues.find(
+      x => String(x.elementMasterId) === '22',
+    );
+
+    const dropdown6 = bdoElementValues.find(
+      x => String(x.elementMasterId) === '61',
+    );
+
+    const dropdown7 = bdoElementValues.find(
+      x => String(x.elementMasterId) === '77',
+    );
+
+    const dropdown8 = bdoElementValues.find(
+      x => String(x.elementMasterId) === '180',
+    );
+
+    const dropdown9 = bdoElementValues.find(
+      x => String(x.elementMasterId) === '180',
+    );
+
+    const dropdown10 = bdoElementValues.find(
+      x => String(x.elementMasterId) === '251',
+    );
+
+    if (
+      ['2', '4'].includes(elementMasterId) &&
+      String(dropdown1?.value) === '2'
+    ) {
+      return true;
+    }
+
+    if (
+      ['10', '11'].includes(elementMasterId) &&
+      String(dropdown2?.value) === '4'
+    ) {
+      return true;
+    }
+
+    if (
+      ['19', '20', '21'].includes(elementMasterId) &&
+      String(dropdown3?.value) === '10'
+    ) {
+      return true;
+    }
+
+    if (['21'].includes(elementMasterId) && String(dropdown4?.value) === '12') {
+      return true;
+    }
+    if (
+      ['23', '24'].includes(elementMasterId) &&
+      String(dropdown5?.value) === '14'
+    ) {
+      return true;
+    }
+
+    if (['62'].includes(elementMasterId) && String(dropdown6?.value) === '28') {
+      return true;
+    }
+
+    if (['78'].includes(elementMasterId) && String(dropdown7?.value) === '30') {
+      return true;
+    }
+    if (
+      ['181'].includes(elementMasterId) &&
+      String(dropdown8?.value) === '55'
+    ) {
+      return true;
+    }
+    if (
+      ['183', '187'].includes(elementMasterId) &&
+      String(dropdown9?.value) === '56'
+    ) {
+      return true;
+    }
+
+    if (
+      ['241'].includes(elementMasterId) &&
+      String(dropdown9?.value) === '56'
+    ) {
       return true;
     }
 
@@ -2252,14 +2222,33 @@ const NewPhaseTwoScreen = ({ route, navigation }: any) => {
 
     const bdoValue = bdoElement?.value;
     const txtBoxReadOnlyFlag = bdoElement?.txtBoxReadOnlyFlag;
-    const isReadOnlyForBDO = txtBoxReadOnlyFlag === '1';
-    // const isReadOnlyForBDO =
-    //   txtBoxReadOnlyFlag === '1' ||
-    //   isTextBoxReadOnly(String(item.elementmstid));
+    const isReadOnlyForBDO =
+      txtBoxReadOnlyFlag === '1' ||
+      isTextBoxReadOnly(String(item.elementmstid));
     const value = bdoValue ?? apiValue ?? '';
     const validationType = String(bdoElement?.validationType ?? '');
     const isNumericValidation =
       validationType === '2' || validationType === '4';
+    const isGreaterThanZero = isNumericValidation;
+
+    const numberFieldIds = [
+      '4',
+      '207',
+      '76',
+      '102',
+      '103',
+      '114',
+      '143',
+      '145',
+      '147',
+      '149',
+      '217',
+      '228',
+      '229',
+      '230',
+    ];
+
+    const decimalFieldIds = ['16', '88', '150', '218', '221'];
 
     return (
       <View style={styles.dynamicField}>
@@ -2271,7 +2260,17 @@ const NewPhaseTwoScreen = ({ route, navigation }: any) => {
           style={isReadOnlyForBDO ? styles.readOnlyInput : styles.editableInput}
           value={String(value)}
           editable={!isReadOnlyForBDO}
-          placeholder={isNumericValidation ? 'Enter number' : 'Enter text only'}
+          placeholder={
+            String(item.elementmstid) === '19'
+              ? 'Enter website URL'
+              : numberFieldIds.includes(String(item.elementmstid))
+              ? 'Enter Number'
+              : decimalFieldIds.includes(String(item.elementmstid))
+              ? 'Enter Decimal Number'
+              : isNumericValidation
+              ? 'Enter value greater than 0'
+              : 'Enter text only'
+          }
           keyboardType={isNumericValidation ? 'numeric' : 'default'}
           maxLength={
             validationType === '2' ? 5 : validationType === '4' ? 10 : undefined
@@ -2279,6 +2278,11 @@ const NewPhaseTwoScreen = ({ route, navigation }: any) => {
           onChangeText={text => {
             if (isReadOnlyForBDO) {
               return;
+            }
+            if (isGreaterThanZero) {
+              if (text !== '' && !/^[1-9]\d*$/.test(text)) {
+                return;
+              }
             }
 
             setBdoElementValues(prev => {
@@ -2321,14 +2325,13 @@ const NewPhaseTwoScreen = ({ route, navigation }: any) => {
       x => String(x.elementMasterId) === String(item.elementmstid),
     );
 
+    const hasBdoSelection =
+      bdoElement && Object.prototype.hasOwnProperty.call(bdoElement, 'value');
+
     const finalDropDownList =
       bdoElement?.dropDownList?.length > 0
         ? bdoElement.dropDownList
         : dropDownList;
-
-    const hasBdoSelection =
-      bdoElement && Object.prototype.hasOwnProperty.call(bdoElement, 'value');
-
     const initialSelectedOption = finalDropDownList.find(
       (option: any) =>
         option.ddVal !== null &&
@@ -2336,16 +2339,18 @@ const NewPhaseTwoScreen = ({ route, navigation }: any) => {
         String(option.ddVal).trim() !== '',
     );
 
+    const selectedOption = hasBdoSelection
+      ? finalDropDownList.find(
+          (option: any) => String(option.ddId) === String(bdoElement.value),
+        )
+      : initialSelectedOption;
+
+    const selectedText =
+      selectedOption?.ddText ?? item.rdFormTextBoxSubmitVal ?? 'Select';
+
     const selectedValue =
-      initialSelectedOption?.ddText ??
-      item.rdFormTextBoxSubmitVal ??
-      'Not provided';
-
-    const selectedOption = finalDropDownList.find(
-      (option: any) => String(option.ddId) === String(selectedValue),
-    );
-
-    const selectedText = selectedValue;
+      initialSelectedOption?.ddText ?? item.rdFormTextBoxSubmitVal ?? 'Select';
+    const isReadOnly = isTextBoxReadOnly(String(item.elementmstid));
 
     return (
       <View style={styles.dynamicField}>
@@ -2354,9 +2359,16 @@ const NewPhaseTwoScreen = ({ route, navigation }: any) => {
         </Text>
 
         <TouchableOpacity
-          activeOpacity={0.8}
-          style={styles.editableInput}
+          activeOpacity={isReadOnly ? 1 : 0.7}
+          style={[
+            styles.editableInput,
+            isReadOnly && { backgroundColor: '#E5E7EB' },
+          ]}
           onPress={() => {
+            if (isReadOnly) {
+              setOpenDropdownId(null);
+              return;
+            }
             setOpenDropdownId(prev =>
               prev === String(item.elementmstid)
                 ? null
@@ -2379,7 +2391,7 @@ const NewPhaseTwoScreen = ({ route, navigation }: any) => {
           />
         </TouchableOpacity>
 
-        {openDropdownId === String(item.elementmstid) && (
+        {!isReadOnly && openDropdownId === String(item.elementmstid) && (
           <View style={styles.dropdownOptionsContainer}>
             {finalDropDownList.map((option: any) => (
               <TouchableOpacity
@@ -2431,6 +2443,7 @@ const NewPhaseTwoScreen = ({ route, navigation }: any) => {
 
   const renderCheckBox = (item: any) => {
     const checkBoxList = item.apiValue?.checkBoxList || [];
+    const isReadOnly = isTextBoxReadOnly(String(item.elementmstid));
 
     return (
       <View style={styles.dynamicField}>
@@ -2454,7 +2467,7 @@ const NewPhaseTwoScreen = ({ route, navigation }: any) => {
               <TouchableOpacity
                 key={String(check.chkID)}
                 style={styles.readOnlyCheckboxRow}
-                activeOpacity={0.7}
+                activeOpacity={isReadOnly ? 1 : 0.7}
                 onPress={() => {
                   const newChkVal = isChecked ? '0' : '1';
 
@@ -2495,10 +2508,17 @@ const NewPhaseTwoScreen = ({ route, navigation }: any) => {
                     isChecked ? 'checkbox-marked' : 'checkbox-blank-outline'
                   }
                   size={22}
-                  color="#0B63B6"
+                  color={isReadOnly ? '#9CA3AF' : '#0B63B6'}
                 />
 
-                <Text style={styles.readOnlyCheckboxText}>{check.chkText}</Text>
+                <Text
+                  style={[
+                    styles.readOnlyCheckboxText,
+                    isReadOnly && { color: '#9CA3AF' },
+                  ]}
+                >
+                  {check.chkText}
+                </Text>
               </TouchableOpacity>
             );
           })}
@@ -2683,6 +2703,44 @@ const NewPhaseTwoScreen = ({ route, navigation }: any) => {
 
                     const elementType = Number(cell?.rdTableElementId);
 
+                    const dropdown6 = bdoElementValues.find(
+                      x => String(x.elementMasterId) === '61',
+                    );
+
+                    const isReadOnlyForDropdown6 =
+                      String(dropdown6?.value) === '28' &&
+                      String(cell?.elementmstid) === '133' &&
+                      ['740', '741'].includes(
+                        String(
+                          cellValue?.txtTableMstID ??
+                            cellValue?.tableMstID ??
+                            cell?.tableMstId,
+                        ),
+                      );
+
+                    const isCellReadOnly =
+                      String(cellValue?.txtBoxReadOnlyFlag) === '1' ||
+                      isReadOnlyForDropdown6;
+
+                    const textOnlyIds = ['241', '1079'];
+                    const numberOnlyIds = [
+                      '216',
+                      '214',
+                      '235',
+                      '176',
+                      '179',
+                      '141',
+                    ];
+                    const greaterThanZeroIds = [
+                      '1076',
+                      '1074',
+                      '1077',
+                      '1078',
+                      '299',
+                      '290',
+                      '289',
+                    ];
+
                     return (
                       <View
                         key={`table-cell-${rowNumber}-${columnNumber}`}
@@ -2702,7 +2760,14 @@ const NewPhaseTwoScreen = ({ route, navigation }: any) => {
                             </Text>
 
                             <TextInput
-                              style={styles.tableInput}
+                              style={[
+                                styles.tableInput,
+                                isCellReadOnly && {
+                                  backgroundColor: '#E5E7EB',
+                                  color: '#898a8b',
+                                  borderColor: '#D1D5DB',
+                                },
+                              ]}
                               value={
                                 String(currentValue) ===
                                 String(cell?.rdTableFieldName)
@@ -2719,25 +2784,73 @@ const NewPhaseTwoScreen = ({ route, navigation }: any) => {
                             />
                           </View>
                         ) : elementType === 1 ? (
-                          <TextInput
-                            //style={styles.tableInput}
-                            style={[
-                              styles.tableInput,
-                              String(cellValue?.txtBoxReadOnlyFlag) === '1' && {
-                                backgroundColor: '#E5E7EB',
-                                color: '#898a8b',
-                                borderColor: '#D1D5DB',
-                              },
-                            ]}
-                            value={String(currentValue)}
-                            placeholder="Enter value"
-                            editable={
-                              String(cellValue?.txtBoxReadOnlyFlag) !== '1'
-                            }
-                            onChangeText={value =>
-                              updateTableCellValue(cell, value)
-                            }
-                          />
+                          (() => {
+                            const masterId = String(
+                              cell?.elementmstid ??
+                                cell?.elementMasterId ??
+                                cell?.elementMstId,
+                            );
+
+                            const isTextOnly = textOnlyIds.includes(masterId);
+                            const isNumberOnly =
+                              numberOnlyIds.includes(masterId);
+                            const isGreaterThanZero =
+                              greaterThanZeroIds.includes(masterId);
+
+                            const placeholder = isTextOnly
+                              ? 'Enter Text Only'
+                              : isGreaterThanZero
+                              ? 'Enter value \ngreater than 0'
+                              : 'Enter Number';
+
+                            return (
+                              <TextInput
+                                style={[
+                                  styles.tableInput,
+                                  isCellReadOnly && {
+                                    backgroundColor: '#E5E7EB',
+                                    color: '#898a8b',
+                                    borderColor: '#D1D5DB',
+                                  },
+                                ]}
+                                value={String(currentValue)}
+                                placeholder={placeholder}
+                                multiline={true}
+                                placeholderTextColor="#999"
+                                keyboardType={
+                                  isTextOnly ? 'default' : 'numeric'
+                                }
+                                editable={!isCellReadOnly}
+                                onChangeText={value => {
+                                  if (isCellReadOnly) return;
+                                  if (isTextOnly) {
+                                    if (/^[a-zA-Z\s]*$/.test(value)) {
+                                      updateTableCellValue(cell, value);
+                                    }
+                                    return;
+                                  }
+
+                                  if (isNumberOnly) {
+                                    if (/^\d*$/.test(value)) {
+                                      updateTableCellValue(cell, value);
+                                    }
+                                    return;
+                                  }
+
+                                  if (isGreaterThanZero) {
+                                    if (
+                                      value === '' ||
+                                      /^[1-9]\d*$/.test(value)
+                                    ) {
+                                      updateTableCellValue(cell, value);
+                                    }
+                                    return;
+                                  }
+                                  updateTableCellValue(cell, value);
+                                }}
+                              />
+                            );
+                          })()
                         ) : elementType === 4 ? (
                           <TouchableOpacity
                             //style={styles.tableDateInput}
@@ -2823,7 +2936,7 @@ const NewPhaseTwoScreen = ({ route, navigation }: any) => {
 
         <View style={styles.readOnlyInput}>
           <Text style={styles.readOnlyValue}>
-            {item.rdFormTextBoxSubmitVal || 'Not provided'}
+            {item.rdFormTextBoxSubmitVal || 'Select Date'}
           </Text>
 
           <Icon name="calendar" size={20} color="#65716B" />
@@ -2952,12 +3065,17 @@ const NewPhaseTwoScreen = ({ route, navigation }: any) => {
       if (inputType === 1) {
         return (
           <TextInput
-            style={styles.table211CellInput}
-            placeholder="संख्या टाका"
+            style={styles.table211CellInput1}
+            placeholder={'Enter value\ngreater than 0'}
+            multiline={true}
             placeholderTextColor="#999"
             keyboardType="numeric"
             value={String(fieldValue)}
-            onChangeText={value => updateValue(masterId, value)}
+            onChangeText={value => {
+              if (value === '' || /^[1-9]\d*$/.test(value)) {
+                updateValue(masterId, value);
+              }
+            }}
           />
         );
       }
@@ -3288,7 +3406,7 @@ const NewPhaseTwoScreen = ({ route, navigation }: any) => {
             {areAllStepsCompleted && (
               <TouchableOpacity
                 style={[styles.horizontalActionButton, styles.bdoPreviewButton]}
-                onPress={handleBDOPreview}
+                onPress={handlePreview}
                 activeOpacity={0.8}
               >
                 <Icon name="eye-outline" size={18} color="#FFFFFF" />
@@ -3301,7 +3419,7 @@ const NewPhaseTwoScreen = ({ route, navigation }: any) => {
 
             <TouchableOpacity
               style={[styles.horizontalActionButton, styles.bdoBackButton]}
-              onPress={handleBackToPanchayatList}
+              onPress={handleBack}
               activeOpacity={0.8}
             >
               <Icon name="arrow-left" size={18} color="#FFFFFF" />
@@ -3349,7 +3467,6 @@ const NewPhaseTwoScreen = ({ route, navigation }: any) => {
                   setActiveForm(step);
                   setActiveStepIndex(index);
 
-                  // Pass actual API QuestionID
                   const questionId = Number(item.questionID);
 
                   console.log('Stepper clicked:', {
@@ -3610,12 +3727,27 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#CBD5E1',
     borderRadius: 5,
+    minWidth: 120,
     paddingHorizontal: 7,
     backgroundColor: '#FFFFFF',
     color: '#222',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+  },
+
+  table211CellInput1: {
+    minHeight: 42,
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+    borderRadius: 5,
+    minWidth: 120,
+    paddingHorizontal: 2,
+    paddingVertical: 4,
+    backgroundColor: '#FFFFFF',
+    color: '#222',
+    fontSize: 13,
+    //textAlignVertical: 'center',
   },
 
   table211DateText: {
@@ -3641,7 +3773,7 @@ const styles = StyleSheet.create({
   },
 
   table211Cell: {
-    width: 150,
+    width: 140,
     minHeight: 65,
     borderWidth: 0.5,
     borderColor: '#CBD5E1',
@@ -3651,6 +3783,7 @@ const styles = StyleSheet.create({
   },
 
   table211UploadButton: {
+    minWidth: 120,
     minHeight: 42,
     borderWidth: 1,
     borderStyle: 'dashed',
@@ -3845,21 +3978,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     backgroundColor: '#424B54',
   },
-
-  // table211Row: {
-  //   flexDirection: 'row',
-  //   backgroundColor: '#FFFFFF',
-  // },
-
-  // table211Cell: {
-  //   width: 145,
-  //   minHeight: 61,
-  //   padding: 7,
-  //   borderWidth: 0.5,
-  //   borderColor: '#D0D0D0',
-  //   justifyContent: 'center',
-  //   alignItems: 'center',
-  // },
 
   table211HeaderText: {
     color: '#FFFFFF',

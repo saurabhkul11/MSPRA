@@ -80,13 +80,13 @@ interface Step {
 
 const PhaseTwoScreen = ({ route, navigation }: any) => {
   const { token, username, userID } = useAuth();
+  const { logout } = useAuth();
   const villageName = '191907';
   const villageId = 15629;
   const { formNo } = route.params;
   const [questionList, setQuestionList] = useState<QuestionItem[]>([]);
   const [activeForm, setActiveForm] = useState(1);
   const [loading, setLoading] = useState(false);
-  const [loadingQuestions, setLoadingQuestions] = useState(false);
   const [activeStepIndex, setActiveStepIndex] = useState<number>(0);
   const [steps, setSteps] = useState<Step[]>([]);
   const [elementValues, setElementValues] = useState<any[]>([]);
@@ -94,7 +94,6 @@ const PhaseTwoScreen = ({ route, navigation }: any) => {
   const [loadingDetails, setLoadingDetails] = useState<boolean>(false);
   const [openDropdownId, setOpenDropdownId] = useState<string | null>(null);
   const [bdoElementValues, setBdoElementValues] = useState<any[]>([]);
-  const [bdoRemark, setBdoRemark] = useState('');
   const [tableInputHeights, setTableInputHeights] = useState<{
     [key: string]: number;
   }>({});
@@ -103,9 +102,6 @@ const PhaseTwoScreen = ({ route, navigation }: any) => {
   const [previewFileName, setPreviewFileName] = useState('');
   const [isPdf, setIsPdf] = useState(false);
   const [isImage, setIsImage] = useState(false);
-
-  type SectionType = 'stage2' | null;
-  const [activeSection, setActiveSection] = useState<SectionType>('stage2');
 
   const [alertVisible, setAlertVisible] = useState(false);
   const [alertType, setAlertType] = useState<AlertType>('info');
@@ -117,7 +113,6 @@ const PhaseTwoScreen = ({ route, navigation }: any) => {
     [key: string]: string;
   }>({});
 
-  const [datePickerCell, setDatePickerCell] = useState<string | null>(null);
   const [answers, setAnswers] = useState<Record<string, any>>({});
 
   const [isProcessingImage, setIsProcessingImage] = useState(false);
@@ -157,6 +152,7 @@ const PhaseTwoScreen = ({ route, navigation }: any) => {
   const [datePicker211Cell, setDatePicker211Cell] = useState<string | null>(
     null,
   );
+  const [logoutModalVisible, setLogoutModalVisible] = useState(false);
 
   const menuItems = [
     { id: 1, title: 'Version 2 - 1) सुशासनयुक्त पंचायत (Good Governance )' },
@@ -216,11 +212,28 @@ const PhaseTwoScreen = ({ route, navigation }: any) => {
     }
   };
 
+  const handleLogout = () => {
+    setLogoutModalVisible(true);
+  };
+
+  const handleCancelLogout = () => {
+    setLogoutModalVisible(false);
+  };
+
+  const handleConfirmLogout = async () => {
+    setLogoutModalVisible(false);
+    await logout();
+  };
+
   const getFormDetails = async () => {
     try {
       setLoading(true);
 
       const url = `${API_BASE_URL}/PreAssesmentV2/GetFormDetails`;
+
+      console.log('➡️ Request URL:', url);
+
+      console.log('➡️ Request Token:', token);
 
       const response = await fetch(url, {
         method: 'POST',
@@ -230,13 +243,20 @@ const PhaseTwoScreen = ({ route, navigation }: any) => {
           Authorization: `Bearer ${token}`,
         },
 
-        body: JSON.stringify({
+       body: JSON.stringify({
           FormNo: String(formNo),
           RoleID: '1',
           CurrentUserID: userID,
         }),
       });
 
+      console.log('⬅️ Response:', response);
+
+       if (response.status === 401) {
+        handleLogout();
+        return;
+      }
+     
       const result = await response.json();
 
       console.log('FORM List Response:', result);
@@ -375,6 +395,11 @@ const PhaseTwoScreen = ({ route, navigation }: any) => {
           CurrentUseriD: String(userID),
         };
       });
+
+      console.log(
+        'GetFormsAllElements REQUEST:',
+        JSON.stringify(body, null, 2),
+      );
 
       const url = `${API_BASE_URL}/PreAssesmentV2/GetFormsAllElements`;
 
@@ -1130,105 +1155,6 @@ const PhaseTwoScreen = ({ route, navigation }: any) => {
     return payload;
   };
 
-  //   const getTextBoxPayload = (questionId: string) => {
-  //   return questionDetails
-  //     .filter(
-  //       (item: any) =>
-  //         Number(item.rdFormElementId) === 1 ||
-  //         (Number(item.rdFormElementId) === 5 &&
-  //           Number(item.rdTableElementId) === 1),
-  //     )
-  //     .map((item: any) => {
-  //       const isTableTextBox =
-  //         Number(item.rdFormElementId) === 5 &&
-  //         Number(item.rdTableElementId) === 1;
-
-  //       let value = '';
-
-  //       if (isTableTextBox) {
-  //         const key = getTableCellKey(item);
-
-  //         const localValue = tableCellValues[key];
-
-  //         const bdoValue = bdoElementValues.find(
-  //           x =>
-  //             String(x.elementMasterId) === String(item.elementmstid) &&
-  //             String(x.txtTableMstID) === String(item.tableMstId),
-  //         );
-
-  //         const apiValue =
-  //           bdoValue?.value ??
-  //           bdoValue?.Value ??
-  //           bdoValue?.apiValue?.value ??
-  //           bdoValue?.rdFormTextBoxSubmitVal ??
-  //           '';
-
-  //         value = localValue !== undefined ? localValue : apiValue;
-  //       } else {
-  //         const bdoValue = bdoElementValues.find(
-  //           x =>
-  //             String(x.elementMasterId) === String(item.elementmstid) &&
-  //             x.chkID === undefined,
-  //         );
-
-  //         value =
-  //           bdoValue?.value ??
-  //           item.apiValue?.value ??
-  //           item.rdFormTextBoxSubmitVal ??
-  //           '';
-  //       }
-
-  //       return {
-  //         FormNoVal: String(formNo),
-  //         ElementMasterId: String(item.elementmstid),
-  //         TableMstID: isTableTextBox ? String(item.tableMstId) : '0',
-  //         QuestionId: String(questionId),
-  //         textboxValue: String(value),
-  //         IsFromMobileApp: '1',
-  //       };
-  //     })
-  //     .filter((item: any) => item.textboxValue.trim() !== '');
-  // };
-
-  // const getDatePayload = (questionId: string) => {
-  //   return questionDetails
-  //     .filter((item: any) => Number(item.rdTableElementId) === 7)
-  //     .map((item: any) => {
-  //       const tableMstId = String(item.tableMstId ?? '0');
-
-  //       const bdoValue = bdoElementValues.find(
-  //         (x: any) =>
-  //           String(x.elementMasterId) === String(item.elementmstid) &&
-  //           String(x.questionId) === String(questionId) &&
-  //           String(x.txtTableMstID) === tableMstId,
-  //       );
-
-  //       // Find the latest selected value from table state
-  //       const tableCellKey = getTableCellKey(item);
-  //       const selectedValue = tableCellValues[tableCellKey];
-
-  //       const value =
-  //         selectedValue ??
-  //         bdoValue?.value ??
-  //         item.apiValue?.value ??
-  //         item.rdFormTextBoxSubmitVal ??
-  //         '';
-
-  //       const formatedValue = formatDate(value);
-  //       return {
-  //         FormNoVal: String(formNo),
-  //         ElementMasterId: String(item.elementmstid),
-  //         QuestionId: String(questionId),
-  //         dateValue: String(formatedValue || 'dd-mm-yyyy'),
-  //         TableMstID: String(item.tableMstId ?? '0'),
-  //         IsFromMobileApp: '1',
-  //       };
-  //     })
-  //     .filter((item: any) => item.dateValue);
-  // };
-
-  //working function for other part changing for 7.1
-
   const getDatePayload = (questionId: string) => {
     if (String(formNo) === '7' && String(questionId) === '1') {
       const payload: any[] = [];
@@ -1257,12 +1183,7 @@ const PhaseTwoScreen = ({ route, navigation }: any) => {
               ElementMasterId: elementMasterId,
               QuestionId: '1',
               dateValue: String(formatDate(value) || 'dd-mm-yyyy'),
-              TableMstID: String(
-                field.rdtblTableMstID ??
-                  field.tableMstId ??
-                  field.TableMstID ??
-                  '',
-              ),
+              TableMstID: String(field.rdTableMasterID ?? '0'),
               IsFromMobileApp: '1',
             });
           });
@@ -1270,6 +1191,8 @@ const PhaseTwoScreen = ({ route, navigation }: any) => {
 
       return payload;
     }
+
+    return [];
   };
 
   const getRadioPayload = (questionId: string) => {
@@ -1459,13 +1382,6 @@ const PhaseTwoScreen = ({ route, navigation }: any) => {
           tableData.forEach((field: any) => {
             if (Number(field.rdtblInputType) !== 1) return;
 
-            const tableMstID = String(
-              field.rdtblTableMstID ??
-                field.tableMstId ??
-                field.TableMstID ??
-                '',
-            );
-
             const masterId = String(field.rdTableMasterID);
 
             const value =
@@ -1474,7 +1390,7 @@ const PhaseTwoScreen = ({ route, navigation }: any) => {
             payload.push({
               FormNoVal: '7',
               ElementMasterId: elementMasterId,
-              TableMstID: tableMstID,
+              TableMstID: String(field.rdTableMasterID ?? '0'),
               QuestionId: '1',
               textboxValue: String(value),
               IsFromMobileApp: '1',
@@ -1872,7 +1788,6 @@ const PhaseTwoScreen = ({ route, navigation }: any) => {
         result?.responseMessage || 'Stage 1 data submitted successfully.',
       );
 
-      setBdoRemark('');
       navigation.goBack();
     } catch (error: any) {
       console.error('Phase2 SUBMIT ERROR:', error);
@@ -3682,6 +3597,48 @@ const PhaseTwoScreen = ({ route, navigation }: any) => {
           </View>
         </ScrollView>
 
+         <Modal
+                visible={logoutModalVisible}
+                transparent
+                animationType="fade"
+                statusBarTranslucent
+                onRequestClose={handleCancelLogout}
+              >
+                <View style={styles.modalOverlay}>
+                  <View style={styles.logoutCard}>
+                    <View style={styles.logoutIconContainer}>
+                      <Icon name="logout" size={30} color="#0B4FA3" />
+                    </View>
+        
+                    <Text style={styles.logoutTitle}>लॉग आऊट</Text>
+        
+                    <Text style={styles.logoutMessage}>
+                      तुम्हाला खात्रीने लॉग आऊट करायचे आहे का?
+                    </Text>
+        
+                    <View style={styles.logoutButtonRow}>
+                      <TouchableOpacity
+                        activeOpacity={0.8}
+                        style={styles.cancelButton}
+                        onPress={handleCancelLogout}
+                      >
+                        <Text style={styles.cancelButtonText}>रद्द करा</Text>
+                      </TouchableOpacity>
+        
+                      <TouchableOpacity
+                        activeOpacity={0.8}
+                        style={styles.logoutButton}
+                        onPress={handleConfirmLogout}
+                      >
+                        <Icon name="logout" size={18} color="#FFFFFF" />
+        
+                        <Text style={styles.logoutButtonText}>लॉग आऊट</Text>
+                      </TouchableOpacity>
+                    </View>
+                  </View>
+                </View>
+              </Modal>
+
         <CustomAlert
           visible={alertVisible}
           type={alertType}
@@ -3819,6 +3776,99 @@ const PhaseTwoScreen = ({ route, navigation }: any) => {
 export default PhaseTwoScreen;
 
 const styles = StyleSheet.create({
+
+   logoutIconContainer: {
+    width: 62,
+    height: 62,
+    borderRadius: 31,
+    backgroundColor: '#E7F0FB',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 16,
+  },
+
+  logoutButton: {
+    flex: 1,
+    height: 48,
+    borderRadius: 10,
+    backgroundColor: '#0B4FA3',
+    flexDirection: 'row',
+    gap: 7,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+
+  logoutButtonText: {
+    color: '#FFFFFF',
+    fontSize: 15,
+    fontWeight: '700',
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(15, 23, 42, 0.55)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 24,
+  },
+
+  logoutCard: {
+    width: '100%',
+    maxWidth: 380,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 18,
+    paddingHorizontal: 22,
+    paddingTop: 28,
+    paddingBottom: 22,
+    alignItems: 'center',
+
+    elevation: 10,
+
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 5,
+    },
+    shadowOpacity: 0.15,
+    shadowRadius: 10,
+  },
+
+  logoutTitle: {
+    fontSize: 20,
+    fontWeight: '700',
+    color: '#1E293B',
+    marginBottom: 8,
+  },
+
+  logoutMessage: {
+    fontSize: 14,
+    color: '#64748B',
+    textAlign: 'center',
+    lineHeight: 21,
+    marginBottom: 24,
+  },
+
+  logoutButtonRow: {
+    flexDirection: 'row',
+    width: '100%',
+    gap: 12,
+  },
+
+  cancelButton: {
+    flex: 1,
+    height: 48,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+    backgroundColor: '#F8FAFC',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+
+  cancelButtonText: {
+    color: '#475569',
+    fontSize: 15,
+    fontWeight: '600',
+  },
   table211HeaderCell: {
     backgroundColor: '#808080', // Grey header
   },

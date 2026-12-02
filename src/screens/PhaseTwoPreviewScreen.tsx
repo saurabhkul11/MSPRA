@@ -112,7 +112,7 @@ const PhaseTwoPreviewScreen = ({ route, navigation }: any) => {
   const [alertMessage, setAlertMessage] = useState('');
 
   
-  const fetchPreviewBDOForm = async () => {
+  const fetchPreviewGPForm = async () => {
     try {
       setLoading(true);
 
@@ -123,10 +123,10 @@ const PhaseTwoPreviewScreen = ({ route, navigation }: any) => {
         PanchayatUserId: String(villageId ?? ''),
         FormNo: String(formNo ?? '1'),
         CurrentUseriD: String(userID ?? ''),
-        RoleId: '3',
+        RoleId: '1',
       };
 
-      console.log('Preview BDO Form Request:', requestBody);
+      console.log('Preview GP Form Request:', requestBody);
 
       const url = `${API_BASE_URL}/BDOActions/PreviewBDOForm`;
 
@@ -182,11 +182,11 @@ const PhaseTwoPreviewScreen = ({ route, navigation }: any) => {
       );
     }
      catch (error: any) {
-      console.log('Preview BDO Form API Error:', error);
+      console.log('Preview Phase2 Form API Error:', error);
 
       Alert.alert(
         'Error',
-        error?.message || 'Unable to load BDO preview form.',
+        error?.message || 'Unable to load GP preview form.',
       );
 
       
@@ -200,7 +200,7 @@ const PhaseTwoPreviewScreen = ({ route, navigation }: any) => {
 
   useEffect(() => {
     if (userID && token) {
-      fetchPreviewBDOForm();
+      fetchPreviewGPForm();
     }
   }, [userID, token]);
 
@@ -511,12 +511,12 @@ const PhaseTwoPreviewScreen = ({ route, navigation }: any) => {
         PanchayatUserId: String(villageId ?? ''),
         FormNo: String(formNo ?? '1'),
         CurrentUseriD: String(userID ?? ''),
-        RoleID: '3',
+        RoleID: '1',
       };
 
-      console.log('Final BDO Submit Request:', requestBody);
+      console.log('Final GP Submit Request:', requestBody);
 
-      const url = `${API_BASE_URL}/BDOActions/BDOFormFinalSubmit`;
+      const url = `${API_BASE_URL}/GPActions/GPFormFinalSubmit`;
 
       const response = await fetch(
         url,
@@ -586,7 +586,7 @@ const PhaseTwoPreviewScreen = ({ route, navigation }: any) => {
 
         <TouchableOpacity
           style={styles.retryButton}
-          onPress={() => fetchPreviewBDOForm()}
+          onPress={() => fetchPreviewGPForm()}
         >
           <Text style={styles.retryButtonText}>RETRY</Text>
         </TouchableOpacity>
@@ -598,7 +598,7 @@ const PhaseTwoPreviewScreen = ({ route, navigation }: any) => {
     <View style={styles.container}>
       <View style={styles.header}>
         <View style={styles.headerTextContainer}>
-          <Text style={styles.headerTitle}>BDO FORM PREVIEW</Text>
+          <Text style={styles.headerTitle}>GP FORM PREVIEW</Text>
 
           <Text style={styles.headerSubtitle}>
             LGD Code : {villageName} | लोक श्रेणी :{' '}

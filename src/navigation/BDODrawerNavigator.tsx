@@ -79,19 +79,17 @@ const BDODrawerNavigator: React.FC<DrawerNavigatorProps> = ({
 
   const handleCancelLogout = () => {
     setLogoutModalVisible(false);
-
-    //navigation.replace('BDOHome',{userID,bearerToken});
   };
 
-  const handleConfirmLogout = () => {
+  const handleConfirmLogout = async () => {
     setLogoutModalVisible(false);
 
-    logout();
+    await logout();
 
-    navigation.reset({
-      index: 0,
-      routes: [{ name: 'Login' }],
-    });
+    // navigation.reset({
+    //   index: 0,
+    //   routes: [{ name: 'Login' }],
+    // });
   };
 
   return (
