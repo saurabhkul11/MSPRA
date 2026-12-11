@@ -1,4 +1,3 @@
-
 /* eslint-disable react-native/no-inline-styles */
 /* eslint-disable @typescript-eslint/no-unused-vars */
 /* eslint-disable react-hooks/exhaustive-deps */
@@ -16,7 +15,7 @@ import {
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { useAuth } from '../context/AuthContext';
 import CustomAlert, { AlertType } from '../utils/CustomAlert';
-import {API_BASE_URL} from '../utils/api';
+import { API_BASE_URL } from '../utils/api';
 
 interface FormBasicInfo {
   questionID: number;
@@ -70,6 +69,29 @@ interface TableListItem {
   rdtblElementVal: string | null;
 }
 
+interface AccordianTableListItem {
+  quesionID: string;
+  elementmstid: string;
+  rdtblElementId: string;
+  rdtblTotalTableRowsNum: string;
+  rdtblTotalTableColumnsNum: string;
+  rdtblTableRowsNum: string;
+  rdtblTableColumnsNum: string;
+  rdtblInputType: string;
+  rdtblTableFieldName: string;
+  rdtblElementVal: string | null;
+  rdTableMasterID: string | null;
+}
+
+interface RadioListItem {
+  rdId: string;
+  rdText: string;
+  rdVal: boolean | null;
+  formNo: string;
+  questionId: string;
+  elementMstId: string;
+}
+
 interface CheckListItem {
   chkID: string;
   chkText: string;
@@ -86,6 +108,8 @@ interface PreviewResponse {
   previewForm_DropDownList: DropDownItem[];
   previewForm_CheckList: CheckListItem[];
   previewForm_TableList: TableListItem[];
+  previewForm_RadioList: RadioListItem[];
+  previewForm_AccordianTableList: AccordianTableListItem[];
 }
 
 const BDO_ELEMENT = {
@@ -96,6 +120,7 @@ const BDO_ELEMENT = {
   TABLE: '5',
   LABEL: '6',
   DATEPICKER: '7',
+  RADIO: '9',
 };
 
 const PhaseTwoPreviewScreen = ({ route, navigation }: any) => {
@@ -111,37 +136,44 @@ const PhaseTwoPreviewScreen = ({ route, navigation }: any) => {
   const [alertTitle, setAlertTitle] = useState('');
   const [alertMessage, setAlertMessage] = useState('');
 
-  
-  const fetchPreviewGPForm = async () => {
+  const showCustomAlert = (
+    type: AlertType,
+    message: string,
+    title?: string,
+  ) => {
+    setAlertType(type);
+    setAlertTitle(title || '');
+    setAlertMessage(message);
+    setAlertVisible(true);
+  };
+
+  const fetchPreviewForm = async () => {
     try {
       setLoading(true);
 
       console.log(token);
 
       const requestBody = {
-        LGDCode: String(villageName ?? ''),
-        PanchayatUserId: String(villageId ?? ''),
+        //LGDCode: String(villageName ?? ''),
+        //PanchayatUserId: String(villageId ?? ''),
         FormNo: String(formNo ?? '1'),
         CurrentUseriD: String(userID ?? ''),
-        RoleId: '1',
+        //RoleId: '1',
       };
 
       console.log('Preview GP Form Request:', requestBody);
 
-      const url = `${API_BASE_URL}/BDOActions/PreviewBDOForm`;
+      const url = `${API_BASE_URL}/PreAssesmentV2/PreviewPreAssesmentForm`;
 
-      const response = await fetch(
-        url,
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Accept: 'application/json',
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify(requestBody),
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+          Authorization: `Bearer ${token}`,
         },
-      );
+        body: JSON.stringify(requestBody),
+      });
 
       const result = await response.json();
 
@@ -158,11 +190,15 @@ const PhaseTwoPreviewScreen = ({ route, navigation }: any) => {
         !Array.isArray(result.formQuestionID) ||
         !Array.isArray(result.previewFormQuestionLst)
       ) {
-        Alert.alert(
-          'Error',
+        // Alert.alert(
+        //   'Error',
+        //   'Invalid preview form response received from server.',
+        // );
+        showCustomAlert(
+          'error',
           'Invalid preview form response received from server.',
         );
-       
+
         setPreviewData(null);
         return;
       }
@@ -174,33 +210,36 @@ const PhaseTwoPreviewScreen = ({ route, navigation }: any) => {
         previewForm_DropDownList: result.previewForm_DropDownList || [],
         previewForm_CheckList: result.previewForm_CheckList || [],
         previewForm_TableList: result.previewForm_TableList || [],
+        previewForm_RadioList: result.previewForm_RadioList || [],
+        previewForm_AccordianTableList:
+          result.previewForm_AccordianTableList || [],
       });
 
       setIsCompleted(
         String(result?.formQuestionID?.[0]?.isFromFinalSubmitFlag ?? '0') ===
           '1',
       );
-    }
-     catch (error: any) {
+    } catch (error: any) {
       console.log('Preview Phase2 Form API Error:', error);
 
-      Alert.alert(
-        'Error',
+      // Alert.alert(
+      //   'Error',
+      //   error?.message || 'Unable to load GP preview form.',
+      // );
+      showCustomAlert(
+        'error',
         error?.message || 'Unable to load GP preview form.',
       );
 
-      
-
       setPreviewData(null);
-    } 
-    finally {
+    } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
     if (userID && token) {
-      fetchPreviewGPForm();
+      fetchPreviewForm();
     }
   }, [userID, token]);
 
@@ -271,9 +310,41 @@ const PhaseTwoPreviewScreen = ({ route, navigation }: any) => {
       previewData?.previewForm_CheckList?.filter(
         checkbox =>
           String(checkbox.elementMstId) === String(item.elementmstid) &&
-          String(checkbox.questionId) === String(item.rdFormQuestionID) &&
-          checkbox.chkVal === true,
+          String(checkbox.questionId) === String(item.rdFormQuestionID),
       ) || []
+    );
+  };
+
+  const getRadioValues = (item: PreviewQuestion): RadioListItem[] => {
+    return (
+      previewData?.previewForm_RadioList?.filter(
+        (radio: RadioListItem) =>
+          String(radio.formNo) === '7' &&
+          String(radio.questionId) === String(item.rdFormQuestionID) &&
+          String(radio.elementMstId) === String(item.elementmstid),
+      ) || []
+    );
+  };
+
+  const getRadioTableValues = (item: PreviewQuestion) => {
+    return (
+      previewData?.previewForm_AccordianTableList?.filter(
+        (field: AccordianTableListItem) =>
+          String(field.quesionID) === String(item.rdFormQuestionID) &&
+          String(field.elementmstid) === String(item.elementmstid),
+      ) || []
+    );
+  };
+
+  const getQuestion3TableValues = (item: PreviewQuestion) => {
+    return (
+      previewData?.previewForm_AccordianTableList
+        ?.filter(
+          (field: AccordianTableListItem) =>
+            String(field.quesionID) === String(item.rdFormQuestionID) &&
+            String(field.elementmstid) === String(item.elementmstid),
+        )
+        .slice(0, 9) || []
     );
   };
 
@@ -281,13 +352,10 @@ const PhaseTwoPreviewScreen = ({ route, navigation }: any) => {
     if (!questionName) {
       return '-';
     }
-
     const match = questionName.match(/Marks\s*-\s*:\s*(.*)$/i);
-
     if (match?.[1]) {
       return match[1].trim();
     }
-
     return '-';
   };
 
@@ -295,8 +363,148 @@ const PhaseTwoPreviewScreen = ({ route, navigation }: any) => {
     if (!questionName) {
       return '';
     }
-
     return questionName.replace(/\s*-\s*Marks\s*-\s*:.*$/i, '').trim();
+  };
+
+  const renderQuestion3Preview = (item: PreviewQuestion) => {
+    const fields = getQuestion3TableValues(item);
+
+    if (!fields.length) {
+      return <Text style={styles.noAnswerText}>-</Text>;
+    }
+
+    return (
+      <View style={styles.question3PreviewCard}>
+        <Text style={styles.answerLabel}>उत्तर :-</Text>
+
+        {fields.map((field, index) => {
+          const type = Number(field.rdtblInputType);
+          const value = field.rdtblElementVal;
+
+          return (
+            <View
+              key={`${field.quesionID}_${field.elementmstid}_${field.rdTableMasterID}_${index}`}
+              style={styles.question3PreviewField}
+            >
+              {!!field.rdtblTableFieldName && (
+                <Text style={styles.question3PreviewLabel}>
+                  {field.rdtblTableFieldName}
+                </Text>
+              )}
+
+              <View style={styles.question3PreviewValueContainer}>
+                {type === 4 ? (
+                  <View style={styles.question3PreviewFile}>
+                    <Icon
+                      name="file-document-outline"
+                      size={20}
+                      color="#41534a"
+                    />
+                    <Text
+                      style={styles.question3PreviewValue}
+                      numberOfLines={2}
+                    >
+                      {value ? value.split('/').pop() : 'No file uploaded'}
+                    </Text>
+                  </View>
+                ) : (
+                  <Text style={styles.question3PreviewValue}>
+                    {type === 7
+                      ? value
+                        ? value.replace(/-/g, '/')
+                        : '-'
+                      : value || '-'}
+                  </Text>
+                )}
+              </View>
+            </View>
+          );
+        })}
+      </View>
+    );
+  };
+
+  const renderRadioTable = (item: PreviewQuestion) => {
+    const tableItems = getRadioTableValues(item);
+
+    if (!tableItems.length) return null;
+
+    const headerItems = tableItems
+      .filter(
+        x =>
+          String(x.rdtblTableRowsNum) === '1' &&
+          Number(x.rdtblTableColumnsNum) <= 3,
+      )
+      .sort(
+        (a, b) =>
+          Number(a.rdtblTableColumnsNum) - Number(b.rdtblTableColumnsNum),
+      );
+
+    const dataItems = tableItems.filter(
+      x =>
+        Number(x.rdtblTableRowsNum) > 1 && Number(x.rdtblTableColumnsNum) <= 3,
+    );
+
+    const rows = Array.from(
+      new Set(dataItems.map(x => Number(x.rdtblTableRowsNum))),
+    ).sort((a, b) => a - b);
+
+    return (
+      <View style={styles.radioTableContainer}>
+        <ScrollView horizontal showsHorizontalScrollIndicator>
+          <View>
+            {/* Table Header */}
+            <View style={styles.radioTableRow}>
+              {headerItems.map(header => (
+                <View
+                  key={header.rdTableMasterID}
+                  style={styles.radioTableHeaderCell}
+                >
+                  <Text style={styles.radioTableHeaderText}>
+                    {header.rdtblTableFieldName}
+                  </Text>
+                </View>
+              ))}
+            </View>
+
+            {/* Table Body */}
+            {rows.map(rowNumber => {
+              const rowItems = dataItems
+                .filter(x => Number(x.rdtblTableRowsNum) === rowNumber)
+                .sort(
+                  (a, b) =>
+                    Number(a.rdtblTableColumnsNum) -
+                    Number(b.rdtblTableColumnsNum),
+                );
+
+              return (
+                <View key={`row-${rowNumber}`} style={styles.radioTableRow}>
+                  {rowItems.map(field => {
+                    const column = Number(field.rdtblTableColumnsNum);
+
+                    const displayValue =
+                      column === 1
+                        ? field.rdtblTableFieldName
+                        : field.rdtblElementVal;
+
+                    return (
+                      <View
+                        key={field.rdTableMasterID}
+                        style={styles.radioTableCell}
+                      >
+                        <Text style={styles.radioTableCellText}>
+                          {displayValue || '-'}
+                        </Text>
+                      </View>
+                    );
+                  })}
+                </View>
+              );
+            })}
+          </View>
+        </ScrollView>
+      </View>
+    );
   };
 
   const renderTextBox = (item: PreviewQuestion) => {
@@ -333,6 +541,7 @@ const PhaseTwoPreviewScreen = ({ route, navigation }: any) => {
       </View>
     );
   };
+
   const renderCheckBox = (item: PreviewQuestion) => {
     const checkedItems = getCheckBoxValues(item);
 
@@ -348,9 +557,11 @@ const PhaseTwoPreviewScreen = ({ route, navigation }: any) => {
                 style={styles.checkboxRow}
               >
                 <Icon
-                  name="checkbox-marked"
+                  name={
+                    check.chkVal ? 'checkbox-marked' : 'checkbox-blank-outline'
+                  }
                   size={22}
-                  color={COLORS.textSecondary}
+                  color={check.chkVal ? '#41534a' : COLORS.textSecondary}
                 />
 
                 <Text style={styles.checkboxText}>{check.chkText}</Text>
@@ -424,7 +635,6 @@ const PhaseTwoPreviewScreen = ({ route, navigation }: any) => {
                   ]}
                 >
                   {row.map((cell, columnIndex) => {
-                 
                     const value =
                       cell.rdtblElementVal !== null &&
                       cell.rdtblElementVal !== undefined &&
@@ -462,8 +672,53 @@ const PhaseTwoPreviewScreen = ({ route, navigation }: any) => {
     );
   };
 
+  const renderRadio = (item: PreviewQuestion) => {
+    const radioItems = getRadioValues(item);
+
+    return (
+      <View style={styles.answerContainer1}>
+        <Text style={styles.answerLabel}>उत्तर :-</Text>
+
+        <View style={styles.checkboxPreviewContainer}>
+          {radioItems.length > 0 ? (
+            radioItems.map(radio => {
+              const isSelected = String(radio.rdVal) === '1';
+
+              return (
+                <View
+                  key={`${item.elementmstid}_${radio.rdId}`}
+                  style={styles.checkboxRow}
+                >
+                  <Icon
+                    name={isSelected ? 'radiobox-marked' : 'radiobox-blank'}
+                    size={22}
+                    color={isSelected ? '#41534a' : COLORS.textSecondary}
+                  />
+
+                  <Text style={styles.checkboxText}>{radio.rdText}</Text>
+                </View>
+              );
+            })
+          ) : (
+            <Text style={styles.noAnswerText}>-</Text>
+          )}
+        </View>
+
+        {String(formNo) === '7' &&
+          String(item.rdFormQuestionID) === '1' &&
+          renderRadioTable(item)}
+      </View>
+    );
+  };
+
   const renderQuestion = (item: PreviewQuestion) => {
     const elementType = String(item.rdFormElementId);
+
+    const isForm71 =
+      String(formNo) === '7' && String(item.rdFormQuestionID) === '1';
+
+    const isForm73 =
+      String(formNo) === '7' && String(item.rdFormQuestionID) === '3';
 
     if (elementType === BDO_ELEMENT.LABEL) {
       return (
@@ -489,11 +744,16 @@ const PhaseTwoPreviewScreen = ({ route, navigation }: any) => {
 
         {elementType === BDO_ELEMENT.TABLE && renderTable(item)}
 
+        {isForm71 && elementType === BDO_ELEMENT.RADIO && renderRadio(item)}
+
+        {isForm73 && renderQuestion3Preview(item)}
+
         {elementType !== BDO_ELEMENT.TEXTBOX &&
           elementType !== BDO_ELEMENT.DROPDOWN &&
           elementType !== BDO_ELEMENT.CHECKBOX &&
           elementType !== BDO_ELEMENT.LABEL &&
-          elementType !== BDO_ELEMENT.TABLE && (
+          elementType !== BDO_ELEMENT.TABLE &&
+          !((isForm71 && elementType === BDO_ELEMENT.RADIO) || isForm73) && (
             <View style={styles.answerContainer}>
               <Text style={styles.answerLabel}>उत्तर :-</Text>
               <Text style={styles.noAnswerText}>NA</Text>
@@ -508,7 +768,7 @@ const PhaseTwoPreviewScreen = ({ route, navigation }: any) => {
       setLoading(true);
 
       const requestBody = {
-        PanchayatUserId: String(villageId ?? ''),
+        //PanchayatUserId: String(villageId ?? ''),
         FormNo: String(formNo ?? '1'),
         CurrentUseriD: String(userID ?? ''),
         RoleID: '1',
@@ -518,49 +778,59 @@ const PhaseTwoPreviewScreen = ({ route, navigation }: any) => {
 
       const url = `${API_BASE_URL}/GPActions/GPFormFinalSubmit`;
 
-      const response = await fetch(
-        url,
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Accept: 'application/json',
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify(requestBody),
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+          Authorization: `Bearer ${token}`,
         },
-      );
+        body: JSON.stringify(requestBody),
+      });
 
       const result = await response.json();
 
       console.log('Final BDO Submit Response:', result);
 
       if (result?.success === true && result?.status === 1) {
-        Alert.alert(
-          'Success',
+        // Alert.alert(
+        //   'Success',
+        //   result?.message || 'Form submitted successfully.',
+        //   [
+        //     {
+        //       text: 'OK',
+        //       onPress: () => {
+        //         navigation.reset({
+        //           index: 0,
+        //           routes: [{ name: 'BDOHome' }],
+        //         });
+        //       },
+        //     },
+        //   ],
+        // );
+        showCustomAlert(
+          'success',
           result?.message || 'Form submitted successfully.',
-          [
-            {
-              text: 'OK',
-              onPress: () => {
-                navigation.reset({
-                  index: 0,
-                  routes: [{ name: 'BDOHome' }],
-                });
-              },
-            },
-          ],
+          'Success',
         );
-      
+        setTimeout(() => {
+          navigation.reset({ index: 0, routes: [{ name: 'Home' }] });
+        }, 2000);
       } else {
-        Alert.alert('Error', result?.message || 'Unable to submit the form.');
-        
+        //Alert.alert('Error', result?.message || 'Unable to submit the form.');
+        showCustomAlert(
+          'error',
+          result?.message || 'Unable to submit the form.',
+        );
       }
     } catch (error: any) {
       console.log('Final BDO Submit Error:', error);
 
-      Alert.alert('Error', 'Something went wrong while submitting the form.');
-      
+      // Alert.alert('Error', 'Something went wrong while submitting the form.');
+      showCustomAlert(
+        'error',
+        'Something went wrong while submitting the form.',
+      );
     } finally {
       setLoading(false);
     }
@@ -586,7 +856,7 @@ const PhaseTwoPreviewScreen = ({ route, navigation }: any) => {
 
         <TouchableOpacity
           style={styles.retryButton}
-          onPress={() => fetchPreviewGPForm()}
+          onPress={() => fetchPreviewForm()}
         >
           <Text style={styles.retryButtonText}>RETRY</Text>
         </TouchableOpacity>
@@ -598,7 +868,7 @@ const PhaseTwoPreviewScreen = ({ route, navigation }: any) => {
     <View style={styles.container}>
       <View style={styles.header}>
         <View style={styles.headerTextContainer}>
-          <Text style={styles.headerTitle}>GP FORM PREVIEW</Text>
+          <Text style={styles.headerTitle}>FORM PREVIEW</Text>
 
           <Text style={styles.headerSubtitle}>
             LGD Code : {villageName} | लोक श्रेणी :{' '}
@@ -728,6 +998,147 @@ const COLORS = {
 export default PhaseTwoPreviewScreen;
 
 const styles = StyleSheet.create({
+  question3PreviewCard: {
+    width: '100%',
+    backgroundColor: '#F0F6FF',
+    borderWidth: 1,
+    borderColor: '#D5E5FA',
+    borderRadius: 10,
+    padding: 14,
+    marginTop: 10,
+    marginBottom: 14,
+  },
+
+  question3PreviewHeading: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: '#174A80',
+    marginBottom: 12,
+  },
+
+  // answerLabel: {
+  //   fontSize: 14,
+  //   fontWeight: '700',
+  //   color: '#16834A',
+  //   marginBottom: 10,
+  // },
+
+  question3PreviewField: {
+    width: '100%',
+    flexDirection: 'column',
+    alignItems: 'flex-start',
+    marginBottom: 12,
+  },
+
+  question3PreviewLabel: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#424B57',
+    marginBottom: 5,
+  },
+
+  question3PreviewValueContainer: {
+    width: '100%',
+    minHeight: 36,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#D6DFE9',
+    borderRadius: 5,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    justifyContent: 'center',
+  },
+
+  question3PreviewValue: {
+    fontSize: 13,
+    color: '#555555',
+  },
+
+  question3PreviewFile: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  question3PreviewContainer: {
+    marginTop: 12,
+    gap: 12,
+  },
+
+  // question3PreviewField: {
+  //   backgroundColor: '#F8FAFC',
+  //   borderWidth: 1,
+  //   borderColor: '#E1E7EF',
+  //   borderRadius: 8,
+  //   padding: 12,
+  // },
+
+  // question3PreviewLabel: {
+  //   fontSize: 13,
+  //   fontWeight: '600',
+  //   color: '#084A8A',
+  //   marginBottom: 7,
+  // },
+
+  // question3PreviewValueContainer: {
+  //   minHeight: 25,
+  //   justifyContent: 'center',
+  // },
+
+  // question3PreviewValue: {
+  //   fontSize: 14,
+  //   color: '#333333',
+  // },
+
+  // question3PreviewFile: {
+  //   flexDirection: 'row',
+  //   alignItems: 'center',
+  //   gap: 8,
+  // },
+
+  radioTableContainer: {
+    marginTop: 15,
+    borderWidth: 1,
+    borderColor: '#D5DEE8',
+    borderRadius: 8,
+    overflow: 'hidden',
+  },
+
+  radioTableRow: {
+    flexDirection: 'row',
+  },
+
+  radioTableHeaderCell: {
+    width: 160,
+    minHeight: 55,
+    padding: 9,
+    justifyContent: 'center',
+    backgroundColor: '#797a7a',
+    borderWidth: 0.5,
+    borderColor: '#D5DEE8',
+  },
+
+  radioTableHeaderText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#ffffffda',
+    textAlign: 'center',
+  },
+
+  radioTableCell: {
+    width: 160,
+    minHeight: 50,
+    padding: 9,
+    justifyContent: 'center',
+    borderWidth: 0.5,
+    borderColor: '#D5DEE8',
+    backgroundColor: '#FFFFFF',
+  },
+
+  radioTableCellText: {
+    fontSize: 13,
+    color: '#333333',
+    textAlign: 'center',
+  },
   previewTable: {
     borderWidth: 1,
     borderColor: '#D0D0D0',
@@ -1172,5 +1583,4 @@ const styles = StyleSheet.create({
     lineHeight: 18,
     fontWeight: '600',
   },
-
 });

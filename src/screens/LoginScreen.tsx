@@ -59,9 +59,9 @@ const LoginScreen = () => {
 
   const handleLogin = async () => {
     if (!username.trim() || !password.trim()) {
-      Alert.alert('त्रुटी', 'कृपया वापरकर्त्याचे नाव आणि पासवर्ड टाका');
+      //Alert.alert('त्रुटी', 'कृपया वापरकर्त्याचे नाव आणि पासवर्ड टाका');
 
-     //showCustomAlert('error','कृपया वापरकर्त्याचे नाव आणि पासवर्ड टाका')
+     showCustomAlert('error','कृपया वापरकर्त्याचे नाव आणि पासवर्ड टाका')
       return;
     }
 
@@ -70,6 +70,11 @@ const LoginScreen = () => {
     //const apiUrl = 'https://CMSPRajAbhiyanAPI.mahaitgov.in/api/User/Login';
     const apiUrl = `${API_BASE_URL}/User/Login`;
     const passwordHash = MD5(password).toString().toUpperCase();
+
+    console.log('Login request:', {
+      username: username.trim(),
+      userpassword: passwordHash,
+    });
 
     try {
       const response = await axios.post(
@@ -113,13 +118,13 @@ const LoginScreen = () => {
         );
         if (String(user.isProfileComplete) !== '1') {
 
-          Alert.alert(
-            'सूचना',
-            'मुख्यमंत्री समृद्ध पंचायतराज अभियान माहिती वर्ष २०२५-२६ अंतर्गत आपली ग्रामपंचायत २०% सहभागीं ग्रामपंचायतीमध्ये समाविष्ट नाही. त्यामुळे या वर्षासाठी आपण पोर्टलवर माहिती भरण्याची आवश्यकता नाही.',
-            [{ text: 'OK' }],
-          );
+          // Alert.alert(
+          //   'सूचना',
+          //   'मुख्यमंत्री समृद्ध पंचायतराज अभियान माहिती वर्ष २०२५-२६ अंतर्गत आपली ग्रामपंचायत २०% सहभागीं ग्रामपंचायतीमध्ये समाविष्ट नाही. त्यामुळे या वर्षासाठी आपण पोर्टलवर माहिती भरण्याची आवश्यकता नाही.',
+          //   [{ text: 'OK' }],
+          // );
 
-          //showCustomAlert('info','मुख्यमंत्री समृद्ध पंचायतराज अभियान माहिती वर्ष २०२५-२६ अंतर्गत आपली ग्रामपंचायत २०% सहभागीं ग्रामपंचायतीमध्ये समाविष्ट नाही. त्यामुळे या वर्षासाठी आपण पोर्टलवर माहिती भरण्याची आवश्यकता नाही.')
+          showCustomAlert('info','मुख्यमंत्री समृद्ध पंचायतराज अभियान माहिती वर्ष २०२५-२६ अंतर्गत आपली ग्रामपंचायत २०% सहभागीं ग्रामपंचायतीमध्ये समाविष्ट नाही. त्यामुळे या वर्षासाठी आपण पोर्टलवर माहिती भरण्याची आवश्यकता नाही.')
 
           setLoading(false);
           return; // Stop here, no login, no navigation
@@ -136,20 +141,21 @@ const LoginScreen = () => {
         console.log('isProfileComplete', user.isProfileComplete);
       }
        else {
-        Alert.alert(
-          '❌ अयशस्वी',
-          response.data?.responseMessage ||
-            'वापरकर्त्याचे नाव किंवा पासवर्ड चुकीचा आहे',
-        );
+        console.log('Login failed:', response.data?.responseMessage);
+        // Alert.alert(
+        //   '❌ अयशस्वी',
+        //   response.data?.responseMessage ||
+        //     'वापरकर्त्याचे नाव किंवा पासवर्ड चुकीचा आहे',
+        // );
 
-        // showCustomAlert('error',response.data?.responseMessage ||
-        //     'वापरकर्त्याचे नाव किंवा पासवर्ड चुकीचा आहे')
+        showCustomAlert('error',response.data?.responseMessage ||
+            'वापरकर्त्याचे नाव किंवा पासवर्ड चुकीचा आहे')
       }
     } catch (error) {
-    //  console.error('Login error:', error);
-      Alert.alert('त्रुटी', 'सर्व्हरशी संपर्क साधण्यात अडचण आली');
+      console.error('Login error:', error);
+     // Alert.alert('त्रुटी', 'सर्व्हरशी संपर्क साधण्यात अडचण आली');
 
-      //showCustomAlert('error','सर्व्हरशी संपर्क साधण्यात अडचण आली')
+      showCustomAlert('error','सर्व्हरशी संपर्क साधण्यात अडचण आली')
     } finally {
       setLoading(false);
     }

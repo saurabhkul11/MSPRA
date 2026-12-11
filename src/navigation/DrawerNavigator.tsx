@@ -61,7 +61,7 @@ const DrawerNavigator: React.FC<DrawerNavigatorProps> = ({
   const handleConfirmLogout = async () => {
     setLogoutModalVisible(false);
 
-   await logout();
+    await logout();
 
     // navigation.reset({
     //   index: 0,
@@ -71,7 +71,7 @@ const DrawerNavigator: React.FC<DrawerNavigatorProps> = ({
 
   return (
     <SafeAreaView style={{ flex: 1 }} edges={['top']}>
-      <Drawer.Navigator
+      {/* <Drawer.Navigator
         initialRouteName="मुख्य स्पर्धा प्रश्नावली"
         screenOptions={{
           headerShown: false,
@@ -80,9 +80,19 @@ const DrawerNavigator: React.FC<DrawerNavigatorProps> = ({
         drawerContent={props => (
           <CustomDrawerNew {...props} handleLogout={handleLogout} />
         )}
-      >
+      > */}
 
-        <Drawer.Screen
+      <Drawer.Navigator
+        initialRouteName="पूर्व-मूल्यांकन प्रश्नावली"
+        screenOptions={{
+          headerShown: false,
+          drawerType: 'front',
+        }}
+        drawerContent={props => (
+          <CustomDrawerNew {...props} handleLogout={handleLogout} />
+        )}
+      >
+        {/* <Drawer.Screen
           name="मुख्य स्पर्धा प्रश्नावली"
           component={DashboardScreen}
           initialParams={{
@@ -90,10 +100,10 @@ const DrawerNavigator: React.FC<DrawerNavigatorProps> = ({
             bearerToken,
             initialTab: 'DashboardTab',
           }}
-        />
+        /> */}
 
         <Drawer.Screen
-          name="पूर्व प्रश्नावली"
+          name="पूर्व-मूल्यांकन प्रश्नावली"
           component={PhaseTwoMainScreen}
           initialParams={{
             userID,

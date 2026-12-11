@@ -16,8 +16,13 @@ import {
   StyleSheet,
   Alert,
   ActivityIndicator,
+  Image,
 } from 'react-native';
-import { DrawerActions, useFocusEffect, useNavigation } from '@react-navigation/native';
+import {
+  DrawerActions,
+  useFocusEffect,
+  useNavigation,
+} from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { Picker } from '@react-native-picker/picker';
 import { useLayoutEffect } from 'react';
@@ -33,8 +38,8 @@ import { PermissionsAndroid, Platform } from 'react-native';
 import RNFS from 'react-native-fs';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import CustomHeader from '../utils/CustomHeader';
-import {API_BASE_URL} from '../utils/api';
-
+import { API_BASE_URL } from '../utils/api';
+import CustomAlert, { AlertType } from '../utils/CustomAlert';
 interface ProfileData {
   userName?: string;
   district?: string;
@@ -94,15 +99,38 @@ const ProfileScreen = ({ route }: any) => {
   const [base64File, setBase64File] = useState('');
   const [showPdf, setShowPdf] = useState(false);
   const [pdfUrl, setPdfUrl] = useState('');
+  const [logoutModalVisible, setLogoutModalVisible] = useState(false);
+  const { logout } = useAuth();
 
+  const [alertVisible, setAlertVisible] = useState(false);
+  const [alertType, setAlertType] = useState<AlertType>('info');
+  const [alertTitle, setAlertTitle] = useState('');
+  const [alertMessage, setAlertMessage] = useState('');
+
+  const [previewVisible, setPreviewVisible] = useState(false);
+  const [previewUrl, setPreviewUrl] = useState('');
+  const [previewFileName, setPreviewFileName] = useState('');
+  const [isPdf, setIsPdf] = useState(false);
+  const [isImage, setIsImage] = useState(false);
+
+  const showCustomAlert = (
+    type: AlertType,
+    message: string,
+    title?: string,
+  ) => {
+    setAlertType(type);
+    setAlertTitle(title || '');
+    setAlertMessage(message);
+    setAlertVisible(true);
+  };
 
   useFocusEffect(
-  useCallback(() => {
-    console.log('Profile Screen Focused');
-    fetchProfile();
-    fetchDropdownList();
-  }, [])
-);
+    useCallback(() => {
+      console.log('Profile Screen Focused');
+      fetchProfile();
+      fetchDropdownList();
+    }, []),
+  );
 
   useEffect(() => {
     if (profile) {
@@ -115,22 +143,44 @@ const ProfileScreen = ({ route }: any) => {
     }
   }, [profile]);
 
+  const handleLogout = () => {
+    setLogoutModalVisible(true);
+  };
+
+  const handleCancelLogout = () => {
+    setLogoutModalVisible(false);
+  };
+
+  const handleConfirmLogout = async () => {
+    setLogoutModalVisible(false);
+    await logout();
+  };
+
+  const openFilePreview = (url: string, fileName: string) => {
+    const extension = fileName.split('.').pop()?.toLowerCase();
+
+    setPreviewUrl(url);
+    setPreviewFileName(fileName);
+
+    setIsPdf(extension === 'pdf');
+
+    setIsImage(['jpg', 'jpeg', 'png', 'webp'].includes(extension || ''));
+
+    setPreviewVisible(true);
+  };
+
   const fetchDropdownList = async () => {
     try {
-
       const url = `${API_BASE_URL}/User/GetCommonDDList`;
 
-      const response = await fetch(
-        url,
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${bearerToken}`,
-          },
-          body: JSON.stringify({}), // ✅ Empty body
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${bearerToken}`,
         },
-      );
+        body: JSON.stringify({}), // ✅ Empty body
+      });
 
       if (!response.ok) {
         const text = await response.text();
@@ -168,21 +218,24 @@ const ProfileScreen = ({ route }: any) => {
   const fetchProfile = async () => {
     try {
       const url = `${API_BASE_URL}/User/GetUserProfile`;
+      console.log('Token:', bearerToken);
 
-      const response = await fetch(
-        url,
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${bearerToken}`,
-          },
-          body: JSON.stringify({ userid: userID }),
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${bearerToken}`,
         },
-      );
+        body: JSON.stringify({ userid: userID }),
+      });
 
       const json = await response.json();
       console.log('✅ Profile Response:', json);
+
+      if (response.status === 401) {
+        handleLogout();
+        return;
+      }
 
       if (json.responseCode === 2000 && json.items?.length > 0) {
         const userProfile = json.items[0];
@@ -193,9 +246,9 @@ const ProfileScreen = ({ route }: any) => {
 
         console.log('PDF URL:', userProfile.fileUrl);
         console.log(
-  'API Mobile Number:',
-  JSON.stringify(userProfile.mobileNumber),
-);
+          'API Mobile Number:',
+          JSON.stringify(userProfile.mobileNumber),
+        );
 
         // ✅ SAFE VERSION
         setTransgenderCount(
@@ -238,16 +291,20 @@ const ProfileScreen = ({ route }: any) => {
           setShowOtpButton(false);
         }
       } else {
-        Alert.alert('Error', json.responseMessage || 'No profile data found');
+        // Alert.alert('Error', json.responseMessage || 'No profile data found');
+        showCustomAlert(
+          'error',
+          json.responseMessage || 'No profile data found',
+        );
       }
     } catch (error) {
       console.error(error);
-      Alert.alert('Error', 'Something went wrong while fetching profile');
+      //Alert.alert('Error', 'Something went wrong while fetching profile');
+      showCustomAlert('error', 'Something went wrong while fetching profile');
     } finally {
       setLoading(false);
     }
   };
-
 
   const pickPdf = async () => {
     try {
@@ -298,7 +355,8 @@ const ProfileScreen = ({ route }: any) => {
 
   const handleSubmit = async () => {
     if (!bearerToken) {
-      Alert.alert('Error', 'Authentication token missing');
+      //Alert.alert('Error', 'Authentication token missing');
+      showCustomAlert('error', 'Authentication token missing');
       return;
     }
     try {
@@ -307,56 +365,91 @@ const ProfileScreen = ({ route }: any) => {
       // 🔥 STEP 1: get base64 here
       const base64 = await convertToBase64();
 
+
+      // const payload = {
+      //   RoleId: 1,
+      //   UserName: profile.userName || '',
+      //   Village: profile.village || '',
+      //   PeopleGrade: parseInt(selectedPeopleGrade || '0'),
+      //   MobileNumber: profile.mobileNumber || '',
+      //   EmailId: profile.emailId || '',
+      //   VillagePeopleCount: parseInt(profile.villagePeopleCount || '0'),
+      //   FemaleCount: parseInt(profile.femalCount || '0'),
+      //   MaleCount: parseInt(profile.maleCount || '0'),
+      //   FamilyCount: parseInt(profile.familyCount || '0'),
+      //   VoterCount: parseInt(profile.voterCount || '0'),
+      //   FarmerCount: parseInt(profile.farmerCount || '0'),
+      //   CreatedBy: profile.userName || '',
+      //   LSGCode: profile.lgdCode || '',
+      //   Addvillage: selectedVillageIncluded, // "Yes" or "No" from dropdown
+      //   othervillageName: profile.othervillageName || '',
+      //   Transgender: parseInt(transgenderCount || '0'),
+      //   jsonDocumentPayload: pdfFile
+      //     ? [
+      //         {
+      //           FileName: pdfFile.name,
+      //           FileType: pdfFile.type,
+      //           FileSize: pdfFile.size,
+      //           FileContent: base64, // ✅ IMPORTANT
+      //           FilePath: '',
+      //           _fileIndex: 0,
+      //           Metadata: null,
+      //           UserId: userID.toString(),
+      //           RoleId: '1',
+      //         },
+      //       ]
+      //     : [],
+      // };
+
       const payload = {
         RoleId: 1,
         UserName: profile.userName || '',
         Village: profile.village || '',
-        PeopleGrade: parseInt(selectedPeopleGrade || '0'),
+        PeopleGrade: Number(selectedPeopleGrade || 0),
         MobileNumber: profile.mobileNumber || '',
         EmailId: profile.emailId || '',
-        VillagePeopleCount: parseInt(profile.villagePeopleCount || '0'),
-        FemaleCount: parseInt(profile.femalCount || '0'),
-        MaleCount: parseInt(profile.maleCount || '0'),
-        FamilyCount: parseInt(profile.familyCount || '0'),
-        VoterCount: parseInt(profile.voterCount || '0'),
-        FarmerCount: parseInt(profile.farmerCount || '0'),
+        VillagePeopleCount: Number(profile.villagePeopleCount || 0),
+        FemaleCount: Number(profile.femalCount || 0),
+        MaleCount: Number(profile.maleCount || 0),
+        FamilyCount: Number(profile.familyCount || 0),
+        VoterCount: Number(profile.voterCount || 0),
+        FarmerCount: Number(profile.farmerCount || 0),
         CreatedBy: profile.userName || '',
         LSGCode: profile.lgdCode || '',
-        Addvillage: selectedVillageIncluded, // "Yes" or "No" from dropdown
+        Addvillage: selectedVillageIncluded,
         othervillageName: profile.othervillageName || '',
-        Transgender: parseInt(transgenderCount || '0'),
+        Transgender: Number(transgenderCount || 0),
+
         jsonDocumentPayload: pdfFile
           ? [
               {
                 FileName: pdfFile.name,
-                FileType: pdfFile.type,
+                FileType: pdfFile.type || 'application/pdf',
                 FileSize: pdfFile.size,
-                FileContent: base64, // ✅ IMPORTANT
-                FilePath: '',
+                FileContent: base64,
+                FilePath: `UserProfile/${profile.userName}/${pdfFile.name}`,
                 _fileIndex: 0,
                 Metadata: null,
-                UserId: userID.toString(),
+                UserId: String(userID),
                 RoleId: '1',
               },
             ]
           : [],
       };
+
       console.log('selectedPeopleGrade', selectedPeopleGrade);
       console.log('📤 Update Payload:', payload);
 
       const url = `${API_BASE_URL}/User/UpdateUserProfile`;
 
-      const response = await fetch(
-        url,
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${bearerToken}`,
-          },
-          body: JSON.stringify(payload),
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${bearerToken}`,
         },
-      );
+        body: JSON.stringify(payload),
+      });
 
       // const json = await response.json();
       // console.log('✅ Update Response:', json);
@@ -403,20 +496,32 @@ const ProfileScreen = ({ route }: any) => {
 
         console.log('🔄 AsyncStorage updated after profile submit');
 
-        Alert.alert(
-          '✅ यशस्वी',
+        // Alert.alert(
+        //   '✅ यशस्वी',
+        //   json.responseMessage || 'Profile updated successfully!',
+        // );
+        showCustomAlert(
+          'success',
           json.responseMessage || 'Profile updated successfully!',
         );
+        setTimeout(() => {
+          navigation.goBack();
+        }, 2000);
       } else {
         console.log('❌ Failed condition, responseCode:', json.responseCode);
-        Alert.alert(
-          '⚠️ अयशस्वी',
+        // Alert.alert(
+        //   '⚠️ अयशस्वी',
+        //   json.responseMessage || 'Failed to update profile',
+        // );
+        showCustomAlert(
+          'error',
           json.responseMessage || 'Failed to update profile',
         );
       }
     } catch (error) {
       console.error('❌ Update error:', error);
-      Alert.alert('Error', 'Something went wrong while updating profile');
+      //Alert.alert('Error', 'Something went wrong while updating profile');
+      showCustomAlert('error', 'Something went wrong while updating profile');
     } finally {
       setLoading(false);
     }
@@ -424,68 +529,70 @@ const ProfileScreen = ({ route }: any) => {
 
   const handleGetOtp = async (mobileNumber: string) => {
     if (!mobileNumber || mobileNumber.trim().length !== 10) {
-      Alert.alert('त्रुटी', 'कृपया वैध मोबाईल नंबर प्रविष्ट करा');
+      // Alert.alert('त्रुटी', 'कृपया वैध मोबाईल नंबर प्रविष्ट करा');
+      showCustomAlert('error', 'कृपया वैध मोबाईल नंबर प्रविष्ट करा');
       return;
     }
 
     try {
       const url = `${API_BASE_URL}/User/GetMobileOTPRegistration`;
 
-      const response = await fetch(
-        url,
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${bearerToken}`,
-          },
-          body: JSON.stringify({
-            MobileNumber: mobileNumber,
-          }),
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${bearerToken}`,
         },
-      );
+        body: JSON.stringify({
+          MobileNumber: mobileNumber,
+        }),
+      });
 
       const json = await response.json();
       console.log('📲 OTP Response:', json);
 
       if (json.responseCode === 2000 && json.items?.length > 0) {
         const otpInfo = json.items[0];
-        Alert.alert('✅ यशस्वी', otpInfo.message || 'OTP पाठविण्यात आला आहे');
+        //Alert.alert('✅ यशस्वी', otpInfo.message || 'OTP पाठविण्यात आला आहे');
+        showCustomAlert('success', otpInfo.message || 'OTP पाठविण्यात आला आहे');
         setOtpSent(true);
         setShowOtpVerifySection(true); // ✅ Show OTP verify section
       } else {
-        Alert.alert('त्रुटी', json.responseMessage || 'OTP पाठविण्यात अयशस्वी');
+        //Alert.alert('त्रुटी', json.responseMessage || 'OTP पाठविण्यात अयशस्वी');
+        showCustomAlert(
+          'error',
+          json.responseMessage || 'OTP पाठविण्यात अयशस्वी',
+          'त्रुटी',
+        );
       }
     } catch (error) {
       console.error('OTP Error:', error);
-      Alert.alert('त्रुटी', 'OTP पाठविताना काहीतरी समस्या आली');
+      //Alert.alert('त्रुटी', 'OTP पाठविताना काहीतरी समस्या आली');
+      showCustomAlert('error', 'OTP पाठविताना काहीतरी समस्या आली', 'त्रुटी');
     }
   };
 
   const handleVerifyOtp = async (mobileNumber: string, otpValue: string) => {
     if (!otpValue || otpValue.trim().length === 0) {
-      Alert.alert('त्रुटी', 'कृपया OTP प्रविष्ट करा');
+      // Alert.alert('त्रुटी', 'कृपया OTP प्रविष्ट करा');
+      showCustomAlert('error', 'कृपया OTP प्रविष्ट करा');
       return;
     }
 
     try {
-
       const url = `${API_BASE_URL}/User/VerifyMobileOTP`;
 
-      const response = await fetch(
-        url,
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${bearerToken}`,
-          },
-          body: JSON.stringify({
-            MobileNo: mobileNumber,
-            MobileOTP: otpValue,
-          }),
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${bearerToken}`,
         },
-      );
+        body: JSON.stringify({
+          MobileNo: mobileNumber,
+          MobileOTP: otpValue,
+        }),
+      });
 
       const json = await response.json();
       console.log('✅ Verify OTP Response:', json);
@@ -493,34 +600,35 @@ const ProfileScreen = ({ route }: any) => {
       if (json.responseCode === 2000 && json.items?.length > 0) {
         const result = json.items[0];
         if (result.flag === 1) {
-          Alert.alert('✅ यशस्वी', 'OTP पडताळणी यशस्वी झाली!');
+          // Alert.alert('✅ यशस्वी', 'OTP पडताळणी यशस्वी झाली!');
+          showCustomAlert('success', 'OTP पडताळणी यशस्वी झाली!');
           setOtpVerified(true);
           setShowOtpVerifySection(false); // ✅ Hide verification section
           setShowOtpButton(false); // ✅ Hide Get OTP button after success
         } else {
-          Alert.alert('❌ अयशस्वी', result.message);
+          // Alert.alert('❌ अयशस्वी', result.message);
+          showCustomAlert('error', result.message);
         }
       } else {
-        Alert.alert(
-          '❌ अयशस्वी',
-          json.responseMessage || 'OTP पडताळणी अयशस्वी',
-        );
+        // Alert.alert(
+        //   '❌ अयशस्वी',
+        //   json.responseMessage || 'OTP पडताळणी अयशस्वी',
+        // );
+        showCustomAlert('error', json.responseMessage || 'OTP पडताळणी अयशस्वी');
       }
     } catch (error) {
       console.error('Verify OTP Error:', error);
-      Alert.alert('त्रुटी', 'OTP पडताळताना काहीतरी समस्या आली');
+      //Alert.alert('त्रुटी', 'OTP पडताळताना काहीतरी समस्या आली');
+      showCustomAlert('error', 'OTP पडताळताना काहीतरी समस्या आली');
     }
   };
 
- 
-
   return (
-    
     <View style={styles.container}>
       {/* Scrollable Form */}
 
       <CustomHeader title="वापरकर्ता तपशील" />
-      <ScrollView  
+      <ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
@@ -665,8 +773,12 @@ const ProfileScreen = ({ route }: any) => {
               const total = Number(profile.villagePeopleCount);
 
               if (female > total) {
-                Alert.alert(
-                  'त्रुटी',
+                // Alert.alert(
+                //   'त्रुटी',
+                //   'महिला लोकसंख्या एकूण लोकसंख्येपेक्षा जास्त असू शकत नाही',
+                // );
+                showCustomAlert(
+                  'error',
                   'महिला लोकसंख्या एकूण लोकसंख्येपेक्षा जास्त असू शकत नाही',
                 );
                 return;
@@ -686,8 +798,12 @@ const ProfileScreen = ({ route }: any) => {
               const total = Number(profile.villagePeopleCount);
 
               if (male > total) {
-                Alert.alert(
-                  'त्रुटी',
+                // Alert.alert(
+                //   'त्रुटी',
+                //   'पुरुष लोकसंख्या एकूण लोकसंख्येपेक्षा जास्त असू शकत नाही',
+                // );
+                showCustomAlert(
+                  'error',
                   'पुरुष लोकसंख्या एकूण लोकसंख्येपेक्षा जास्त असू शकत नाही',
                 );
                 return;
@@ -716,15 +832,18 @@ const ProfileScreen = ({ route }: any) => {
               const total = Number(profile.villagePeopleCount);
 
               if (family > total) {
-                Alert.alert(
-                  'त्रुटी',
+                // Alert.alert(
+                //   'त्रुटी',
+                //   'कुटुंब लोकसंख्या एकूण लोकसंख्येपेक्षा जास्त असू शकत नाही',
+                // );
+                showCustomAlert(
+                  'error',
                   'कुटुंब लोकसंख्या एकूण लोकसंख्येपेक्षा जास्त असू शकत नाही',
                 );
                 return;
               }
               setProfile({ ...profile, familyCount: text });
             }}
-            
           />
 
           <LabelValue
@@ -738,8 +857,12 @@ const ProfileScreen = ({ route }: any) => {
               const total = Number(profile.villagePeopleCount);
 
               if (farmer > total) {
-                Alert.alert(
-                  'त्रुटी',
+                // Alert.alert(
+                //   'त्रुटी',
+                //   'शेतकरी लोकसंख्या एकूण लोकसंख्येपेक्षा जास्त असू शकत नाही',
+                // );
+                showCustomAlert(
+                  'error',
                   'शेतकरी लोकसंख्या एकूण लोकसंख्येपेक्षा जास्त असू शकत नाही',
                 );
                 return;
@@ -759,8 +882,12 @@ const ProfileScreen = ({ route }: any) => {
               const total = Number(profile.villagePeopleCount);
 
               if (voter > total) {
-                Alert.alert(
-                  'त्रुटी',
+                // Alert.alert(
+                //   'त्रुटी',
+                //   'मतदारांची लोकसंख्या एकूण लोकसंख्येपेक्षा जास्त असू शकत नाही',
+                // );
+                showCustomAlert(
+                  'error',
                   'मतदारांची लोकसंख्या एकूण लोकसंख्येपेक्षा जास्त असू शकत नाही',
                 );
                 return;
@@ -778,7 +905,6 @@ const ProfileScreen = ({ route }: any) => {
               onValueChange={itemValue => setSelectedVillageIncluded(itemValue)}
               style={styles.picker}
             >
-             
               <Picker.Item label="कृपया निवडा" value={profile.addvillage} />
               <Picker.Item label="होय" value="होय" />
               <Picker.Item label="नाही" value="नाही" />
@@ -803,20 +929,49 @@ const ProfileScreen = ({ route }: any) => {
             *
           </Text>
 
-          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              width: '100%',
+            }}
+          >
             <TouchableOpacity style={styles.uploadBtn} onPress={pickPdf}>
               <Text style={styles.uploadBtnText}>Choose File</Text>
             </TouchableOpacity>
 
             {(pdfFile || pdfUrl) && (
-              <View style={{ marginLeft: 15 }}>
-                <TouchableOpacity onPress={() => setShowPdf(true)}>
+              <View
+                style={{
+                  marginLeft: 15,
+                  flex: 1,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                }}
+              >
+                <TouchableOpacity
+                  onPress={() =>
+                    openFilePreview(
+                      pdfFile?.fileCopyUri || pdfUrl,
+                      previewFileName || 'Document.pdf',
+                    )
+                  }
+                  style={{ padding: 5 }}
+                >
                   <MaterialIcons name="picture-as-pdf" size={30} color="red" />
                 </TouchableOpacity>
 
-                {/* ✅ File name */}
-                <Text style={{ fontSize: 12, marginTop: 4 }}>
-                  {pdfFile?.name || 'View uploaded file'}
+                <Text
+                  style={{
+                    fontSize: 12,
+                    marginLeft: 5,
+                    flex: 1,
+                    flexWrap: 'wrap',
+                  }}
+                  numberOfLines={2}
+                  ellipsizeMode="tail"
+                >
+                  {pdfFile?.name || 'View File'}
                 </Text>
               </View>
             )}
@@ -835,9 +990,51 @@ const ProfileScreen = ({ route }: any) => {
           </TouchableOpacity>
         </View>
       </ScrollView>
-      <Modal visible={showPdf} animationType="slide">
+
+      <Modal
+        visible={logoutModalVisible}
+        transparent
+        animationType="fade"
+        statusBarTranslucent
+        onRequestClose={handleCancelLogout}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.logoutCard}>
+            <View style={styles.logoutIconContainer}>
+              <Icon name="logout" size={30} color="#0B4FA3" />
+            </View>
+
+            <Text style={styles.logoutTitle}>लॉग आऊट</Text>
+
+            <Text style={styles.logoutMessage}>
+               तुमचे सत्र समाप्त झाले आहे. कृपया पुन्हा लॉगिन करा.
+            </Text>
+
+            <View style={styles.logoutButtonRow}>
+              <TouchableOpacity
+                activeOpacity={0.8}
+                style={styles.cancelButton}
+                onPress={handleCancelLogout}
+              >
+                <Text style={styles.cancelButtonText}>रद्द करा</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                activeOpacity={0.8}
+                style={styles.logoutButton}
+                onPress={handleConfirmLogout}
+              >
+                <Icon name="logout" size={18} color="#FFFFFF" />
+
+                <Text style={styles.logoutButtonText}>लॉग आऊट</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
+
+      {/* <Modal visible={showPdf} animationType="slide">
         <View style={{ flex: 1 }}>
-          {/* Close button */}
           <TouchableOpacity
             onPress={() => setShowPdf(false)}
             style={{
@@ -848,7 +1045,6 @@ const ProfileScreen = ({ route }: any) => {
             <Text style={{ color: '#fff', fontSize: 16 }}>Close PDF</Text>
           </TouchableOpacity>
 
-          {/* PDF Viewer */}
           {(pdfFile || pdfUrl) && (
             <Pdf
               source={{
@@ -858,22 +1054,82 @@ const ProfileScreen = ({ route }: any) => {
             />
           )}
         </View>
+      </Modal> */}
+
+      <Modal
+        visible={previewVisible}
+        animationType="slide"
+        onRequestClose={() => setPreviewVisible(false)}
+      >
+        <View style={{ flex: 1 }}>
+          <View
+            style={{
+              height: 50,
+              flexDirection: 'row',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              paddingHorizontal: 15,
+              backgroundColor: '#fff',
+            }}
+          >
+            <Text
+              style={{
+                fontSize: 16,
+                fontWeight: 'bold',
+                flex: 1,
+              }}
+              numberOfLines={1}
+            >
+              {previewFileName}
+            </Text>
+
+            <TouchableOpacity onPress={() => setPreviewVisible(false)}>
+              <Text style={{ color: 'red' }}>Close</Text>
+            </TouchableOpacity>
+          </View>
+
+          {isPdf ? (
+            <Pdf
+              source={{ uri: previewUrl }}
+              style={{ flex: 1 }}
+              trustAllCerts={false}
+            />
+          ) : isImage ? (
+            <Image
+              source={{ uri: previewUrl }}
+              style={{ flex: 1 }}
+              resizeMode="contain"
+            />
+          ) : (
+            <View
+              style={{
+                flex: 1,
+                justifyContent: 'center',
+                alignItems: 'center',
+              }}
+            >
+              <Text>Preview not available.</Text>
+            </View>
+          )}
+        </View>
       </Modal>
 
       {loading && (
-            <View style={styles.loaderOverlay}>
-              <View style={styles.loaderCard}>
-                <ActivityIndicator
-                  size="large"
-                  color="#0B63B6"
-                />
-      
-                <Text style={styles.loaderText}>
-                  Loading...
-                </Text>
-              </View>
-            </View>
-          )}
+        <View style={styles.loaderOverlay}>
+          <View style={styles.loaderCard}>
+            <ActivityIndicator size="large" color="#0B63B6" />
+
+            <Text style={styles.loaderText}>Loading...</Text>
+          </View>
+        </View>
+      )}
+      <CustomAlert
+        visible={alertVisible}
+        type={alertType}
+        title={alertTitle}
+        message={alertMessage}
+        onClose={() => setAlertVisible(false)}
+      />
     </View>
   );
 };
@@ -892,7 +1148,7 @@ const LabelValue = ({
   value?: string;
   placeholder?: string;
   editable?: boolean;
-  keyboardType ?: 'default' | 'numeric' | 'email-address' | 'phone-pad',
+  keyboardType?: 'default' | 'numeric' | 'email-address' | 'phone-pad';
   onChangeText?: (text: string) => void;
 }) => (
   <View style={{ marginVertical: 6 }}>
@@ -908,7 +1164,6 @@ const LabelValue = ({
     />
   </View>
 );
-
 
 const LabelValue1 = ({
   label,
@@ -935,18 +1190,19 @@ const LabelValue1 = ({
         flexDirection: 'row',
         alignItems: 'center',
         //marginBottom: 4,
-      }}>
+      }}
+    >
       <Text style={styles.label}>{label}</Text>
 
       {showInfo && (
         <TouchableOpacity
-          onPress={() => Alert.alert('माहिती', infoMessage)}
-          style={{ marginLeft: 5 ,marginBottom: 5}}>
-          <Ionicons
-            name="information-circle"
-            size={22}
-            color="#2F80ED"
-          />
+          onPress={
+            () => Alert.alert('माहिती', infoMessage)
+            // showCustomAlert('info', infoMessage, 'माहिती')
+          }
+          style={{ marginLeft: 5, marginBottom: 5 }}
+        >
+          <Ionicons name="information-circle" size={22} color="#2F80ED" />
         </TouchableOpacity>
       )}
     </View>
@@ -964,34 +1220,126 @@ const LabelValue1 = ({
 );
 
 const styles = StyleSheet.create({
+  logoutIconContainer: {
+    width: 62,
+    height: 62,
+    borderRadius: 31,
+    backgroundColor: '#E7F0FB',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 16,
+  },
 
-    loaderOverlay: {
-      ...StyleSheet.absoluteFillObject,
-      backgroundColor: 'rgba(24,36,30,0.42)',
-      alignItems: 'center',
-      justifyContent: 'center',
-      zIndex: 999,
+  logoutButton: {
+    flex: 1,
+    height: 48,
+    borderRadius: 10,
+    backgroundColor: '#0B4FA3',
+    flexDirection: 'row',
+    gap: 7,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+
+  logoutButtonText: {
+    color: '#FFFFFF',
+    fontSize: 15,
+    fontWeight: '700',
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(15, 23, 42, 0.55)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 24,
+  },
+
+  logoutCard: {
+    width: '100%',
+    maxWidth: 380,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 18,
+    paddingHorizontal: 22,
+    paddingTop: 28,
+    paddingBottom: 22,
+    alignItems: 'center',
+
+    elevation: 10,
+
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 5,
     },
-  
-    loaderCard: {
-      width: 135,
-      minHeight: 115,
-      borderRadius: 17,
-      backgroundColor: '#FFFFFF',
-      alignItems: 'center',
-      justifyContent: 'center',
-      elevation: 6,
-    },
-  
-    loaderText: {
-      color:'#202A33',
-      fontSize: 14,
-      fontWeight: '600',
-      marginTop: 11,
-    },
+    shadowOpacity: 0.15,
+    shadowRadius: 10,
+  },
+
+  logoutTitle: {
+    fontSize: 20,
+    fontWeight: '700',
+    color: '#1E293B',
+    marginBottom: 8,
+  },
+
+  logoutMessage: {
+    fontSize: 14,
+    color: '#64748B',
+    textAlign: 'center',
+    lineHeight: 21,
+    marginBottom: 24,
+  },
+
+  logoutButtonRow: {
+    flexDirection: 'row',
+    width: '100%',
+    gap: 12,
+  },
+
+  cancelButton: {
+    flex: 1,
+    height: 48,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+    backgroundColor: '#F8FAFC',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+
+  cancelButtonText: {
+    color: '#475569',
+    fontSize: 15,
+    fontWeight: '600',
+  },
+
+  loaderOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(24,36,30,0.42)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 999,
+  },
+
+  loaderCard: {
+    width: 135,
+    minHeight: 115,
+    borderRadius: 17,
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    elevation: 6,
+  },
+
+  loaderText: {
+    color: '#202A33',
+    fontSize: 14,
+    fontWeight: '600',
+    marginTop: 11,
+  },
   container: {
     flex: 1,
-   // backgroundColor: '#E8EEF3',
+    // backgroundColor: '#E8EEF3',
   },
   toolbarTitle: {
     color: '#fff',
@@ -1089,6 +1437,3 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
 });
-function setPeopleGradeList(dropdownData: any) {
-  throw new Error('Function not implemented.');
-}

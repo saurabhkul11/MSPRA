@@ -129,6 +129,14 @@ const PhaseTwoScreen = ({ route, navigation }: any) => {
   >({});
 
   const [expanded211Month, setExpanded211Month] = useState<string | null>(null);
+  const [question3ApiData, setQuestion3ApiData] = useState<any[]>([]);
+
+  const [question3Values, setQuestion3Values] = useState<any>({});
+  const [question3Files, setQuestion3Files] = useState<any>({});
+  const [question3DatePicker, setQuestion3DatePicker] = useState<string | null>(
+    null,
+  );
+  const [question3Dates, setQuestion3Dates] = useState<any>({});
 
   const [selected211ActivityByMonth, setSelected211ActivityByMonth] = useState<{
     [key: string]: string;
@@ -155,26 +163,26 @@ const PhaseTwoScreen = ({ route, navigation }: any) => {
   const [logoutModalVisible, setLogoutModalVisible] = useState(false);
 
   const menuItems = [
-    { id: 1, title: 'Version 2 - 1) सुशासनयुक्त पंचायत (Good Governance )' },
-    { id: 2, title: 'Version 2 - 2) सक्षम पंचायत (स्वनिधी व लोकवर्गणी)' },
+    { id: 1, title: '1) सुशासनयुक्त पंचायत (Good Governance )' },
+    { id: 2, title: '2) सक्षम पंचायत (स्वनिधी व लोकवर्गणी)' },
     {
       id: 3,
-      title: 'Version 2 - 3) जल समृध्द, स्वच्छ व हरित गाव (Climate Action)',
+      title: '3) जल समृध्द, स्वच्छ व हरित गाव (Climate Action)',
     },
     {
       id: 4,
       title:
-        'Version 2 - 4) विकसित भारत-रोजगार आजीविका हमी मिशन (ग्रामीण योजना) व इतर योजनांशी अभिसरण',
+        '4) विकसित भारत-रोजगार आजीविका हमी मिशन (ग्रामीण योजना) व इतर योजनांशी अभिसरण',
     },
-    { id: 5, title: 'Version 2 - 5) गावपातळी वरील संस्था सक्षमीकरण' },
-    { id: 6, title: 'Version 2 - 6) उपजिविका विकास,सामाजिक न्याय' },
+    { id: 5, title: '5) गावपातळी वरील संस्था सक्षमीकरण' },
+    { id: 6, title: '6) उपजिविका विकास,सामाजिक न्याय' },
     {
       id: 7,
-      title:
-        'Version 2 - 7) लोकसहभाग व श्रमदान माध्यमातून लोकचळवळ निर्माण करणे',
+      title: '7) लोकसहभाग व श्रमदान माध्यमातून लोकचळवळ निर्माण करणे',
     },
-    { id: 8, title: 'Version 2 - 8) नाविन्यपूर्ण उपक्रम ( उद्दिष्ट ५)' },
+    { id: 8, title: '8) नाविन्यपूर्ण उपक्रम ( उद्दिष्ट ५)' },
   ];
+
   const selectedMenuItem = menuItems.find(item => item.id === Number(formNo));
 
   const getTableCellKey = (cell: any) => {
@@ -189,6 +197,16 @@ const PhaseTwoScreen = ({ route, navigation }: any) => {
       [key]: value,
     }));
   };
+  const showCustomAlert = (
+    type: AlertType,
+    message: string,
+    title?: string,
+  ) => {
+    setAlertType(type);
+    setAlertTitle(title || '');
+    setAlertMessage(message);
+    setAlertVisible(true);
+  };
 
   useEffect(() => {
     if (userID && token) {
@@ -196,13 +214,30 @@ const PhaseTwoScreen = ({ route, navigation }: any) => {
     }
   }, [userID, token]);
 
+  // useEffect(() => {
+  //   if (questionDetails?.length > 0) {
+  //     fetchElementValues().then(values => {
+  //       setElementValues(values);
+  //     });
+  //   }
+  // }, [questionDetails]);
+
   useEffect(() => {
+    if (
+      String(formNo) === '7' &&
+      questionDetails?.some(
+        (item: any) => String(item.rdFormQuestionID) === '3',
+      )
+    ) {
+      return;
+    }
+
     if (questionDetails?.length > 0) {
       fetchElementValues().then(values => {
         setElementValues(values);
       });
     }
-  }, [questionDetails]);
+  }, [questionDetails, formNo]);
 
   const safeJsonParse = (text: string) => {
     try {
@@ -243,7 +278,7 @@ const PhaseTwoScreen = ({ route, navigation }: any) => {
           Authorization: `Bearer ${token}`,
         },
 
-       body: JSON.stringify({
+        body: JSON.stringify({
           FormNo: String(formNo),
           RoleID: '1',
           CurrentUserID: userID,
@@ -252,11 +287,11 @@ const PhaseTwoScreen = ({ route, navigation }: any) => {
 
       console.log('⬅️ Response:', response);
 
-       if (response.status === 401) {
+      if (response.status === 401) {
         handleLogout();
         return;
       }
-     
+
       const result = await response.json();
 
       console.log('FORM List Response:', result);
@@ -284,14 +319,22 @@ const PhaseTwoScreen = ({ route, navigation }: any) => {
           fetchQuestionById(stepsArray[0].questionID);
         }
       } else {
-        Alert.alert(
-          'Error',
+        showCustomAlert(
+          'error',
           result?.responseMessage || 'Unable to fetch question list',
         );
+        // Alert.alert(
+        //   'Error',
+        //   result?.responseMessage || 'Unable to fetch question list',
+        // );
       }
     } catch (error) {
       console.error('Get FORM Question List Error:', error);
-      Alert.alert('Error', 'Something went wrong while fetching questions.');
+      showCustomAlert(
+        'error',
+        'Something went wrong while fetching questions.',
+      );
+      // Alert.alert('Error', 'Something went wrong while fetching questions.');
     } finally {
       setLoading(false);
     }
@@ -337,13 +380,21 @@ const PhaseTwoScreen = ({ route, navigation }: any) => {
       } else {
         setQuestionDetails([]);
 
-        Alert.alert(
-          'No Records',
+        // Alert.alert(
+        //   'No Records',
+        //   data?.responseMessage || 'No question records found.',
+        // );
+        showCustomAlert(
+          'error',
           data?.responseMessage || 'No question records found.',
         );
       }
     } catch (err) {
       console.error('Error fetchQuestionById:', err);
+      showCustomAlert(
+        'error',
+        'Something went wrong while fetching the question.',
+      );
     } finally {
       setLoadingDetails(false);
     }
@@ -358,39 +409,78 @@ const PhaseTwoScreen = ({ route, navigation }: any) => {
 
       console.log('token:', token);
 
-      const uniqueElements = questionDetails.filter(
-        (item: any, index: number, self: any[]) =>
-          index ===
-          self.findIndex(
-            (x: any) =>
-              String(x.elementmstid) === String(item.elementmstid) &&
-              String(x.rdFormElementId) === String(item.rdFormElementId) &&
-              String(x.rdFormQuestionID) === String(item.rdFormQuestionID) &&
-              String(x.tableMstID || 0) === String(item.tableMstID || 0),
-          ),
-      );
+      // const body = questionDetails.map((item: any) => {
+      //   const tableMstID = String(item.tableMstId || 0);
+      //   const questionId = String(item.rdFormQuestionID);
+      //   const currentFormNo = String(formNo);
 
-      const body = questionDetails.map((item: any) => {
+      //   const isForm7Question3 = currentFormNo === '7' && questionId === '3';
+
+      //   const isForm7Or8TableQuestion =
+      //     (currentFormNo === '7' || currentFormNo === '8') &&
+      //     questionId === '1' &&
+      //     tableMstID !== '0';
+
+      //   const elementId = isForm7Question3
+      //     ? String(item.rdFormElementId)
+      //     : tableMstID !== '0'
+      //     ? String(item.rdTableElementId)
+      //     : String(item.rdFormElementId);
+
+      //   return {
+      //     ElementMasterId: String(item.elementmstid),
+      //     ElementId: elementId,
+      //     QuestionId: questionId,
+      //     FormNo: currentFormNo,
+      //     TableMstID: isForm7Question3 ? '' : tableMstID,
+      //     RoleID: '1',
+      //     CurrentUseriD: String(userID),
+      //   };
+      // });
+
+      const uniqueQuestionDetails = [
+        ...new Map(
+          questionDetails.map((item: any) => {
+            const questionId = String(item.rdFormQuestionID);
+            const currentFormNo = String(formNo);
+            const isForm7Question3 =
+              currentFormNo === '7' && questionId === '3';
+
+            const uniqueKey = isForm7Question3
+              ? `${currentFormNo}-${questionId}-${item.elementmstid}`
+              : `${currentFormNo}-${questionId}-${item.elementmstid}-${
+                  item.tableMstId || item.rdTableMasterID || 0
+                }`;
+
+            return [uniqueKey, item];
+          }),
+        ).values(),
+      ];
+
+      const body = uniqueQuestionDetails.map((item: any) => {
         const tableMstID = String(item.tableMstId || 0);
         const questionId = String(item.rdFormQuestionID);
         const currentFormNo = String(formNo);
+
+        const isForm7Question3 = currentFormNo === '7' && questionId === '3';
 
         const isForm7Or8TableQuestion =
           (currentFormNo === '7' || currentFormNo === '8') &&
           questionId === '1' &&
           tableMstID !== '0';
 
-        const elementId =
-          tableMstID !== '0'
-            ? String(item.rdTableElementId)
-            : String(item.rdFormElementId);
+        const elementId = isForm7Question3
+          ? String(item.rdFormElementId)
+          : tableMstID !== '0'
+          ? String(item.rdTableElementId)
+          : String(item.rdFormElementId);
 
         return {
           ElementMasterId: String(item.elementmstid),
           ElementId: elementId,
           QuestionId: questionId,
           FormNo: currentFormNo,
-          TableMstID: tableMstID,
+          TableMstID: isForm7Question3 ? '' : tableMstID,
           RoleID: '1',
           CurrentUseriD: String(userID),
         };
@@ -417,6 +507,15 @@ const PhaseTwoScreen = ({ route, navigation }: any) => {
 
       const data = result?.data || [];
       setBdoElementValues(data);
+
+      console.log(
+        'BDO ELEMENT VALUES:',
+        JSON.stringify(
+          data.filter((x: any) => String(x.elementMasterId) === '6'),
+          null,
+          4,
+        ),
+      );
 
       console.log(
         'GetFormsAllElements RESPONSE:',
@@ -475,6 +574,16 @@ const PhaseTwoScreen = ({ route, navigation }: any) => {
       if (result?.responseCode === 0) {
         const data = result?.items || [];
 
+        if (String(questionId) === '3') {
+          setQuestion3ApiData(
+            data.filter(
+              (x: any) =>
+                String(x.quesionID) === '3' &&
+                String(x.elementmstid) === String(elementMasterId),
+            ),
+          );
+        }
+
         setAccordian211Data(prev => ({
           ...prev,
           [elementMasterId]: data,
@@ -502,18 +611,105 @@ const PhaseTwoScreen = ({ route, navigation }: any) => {
           [elementMasterId]: [],
         }));
 
-        Alert.alert(
-          'Error',
+        // Alert.alert(
+        //   'Error',
+        //   result?.responseMessage || 'Unable to load table details.',
+        // );
+        showCustomAlert(
+          'error',
           result?.responseMessage || 'Unable to load table details.',
         );
       }
     } catch (error: any) {
       console.log('LoadAccordianForm ERROR:', error);
-
-      Alert.alert(
-        'Error',
+      showCustomAlert(
+        'error',
         'Something went wrong while loading the weekly table.',
       );
+
+      // Alert.alert(
+      //   'Error',
+      //   'Something went wrong while loading the weekly table.',
+      // );
+    } finally {
+      setLoading211Table(prev => ({
+        ...prev,
+        [elementMasterId]: false,
+      }));
+    }
+  };
+
+  const fetchQuestion3Form7 = async (
+    questionId: string,
+    elementMasterId: string,
+  ) => {
+    try {
+      setLoading211Table(prev => ({
+        ...prev,
+        [elementMasterId]: true,
+      }));
+
+      const body = {
+        QuestionId: String(questionId),
+        FormNoVal: '7',
+        ElementMasterId: String(elementMasterId),
+        RoleID: '1',
+        CurrentUseriD: String(userID),
+      };
+
+      console.log('Form 7.3 REQUEST:', body);
+
+      const response = await fetch(
+        `${API_BASE_URL}/PreAssesmentV2/LoadAccordianForm`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify(body),
+        },
+      );
+
+      const result = await response.json();
+
+      console.log('Form 7.3 RESPONSE:', result);
+
+      if (result?.responseCode === 0) {
+        const data = (result?.items || []).filter(
+          (x: any) =>
+            String(x.quesionID) === '3' &&
+            String(x.elementmstid) === String(elementMasterId),
+        );
+
+        setQuestion3ApiData(data);
+
+        setQuestion3Values((prev: any) => {
+          const updated = { ...prev };
+
+          data.forEach((field: any) => {
+            if (field.rdtblInputType === '1') {
+              updated[String(field.rdTableMasterID)] = String(
+                field.rdtblElementVal ?? '',
+              );
+            }
+          });
+
+          return updated;
+        });
+      } else {
+        setQuestion3ApiData([]);
+
+        showCustomAlert(
+          'error',
+          result?.responseMessage || 'Unable to load Form 7.3 details.',
+        );
+      }
+    } catch (error) {
+      console.log('Form 7.3 ERROR:', error);
+
+      showCustomAlert('error', 'Unable to load Form 7.3 details.');
     } finally {
       setLoading211Table(prev => ({
         ...prev,
@@ -647,9 +843,7 @@ const PhaseTwoScreen = ({ route, navigation }: any) => {
         '';
 
       const state = address.state || '';
-
       const postcode = address.postcode || '';
-
       const country = address.country || '';
 
       const fullAddress = [
@@ -1092,6 +1286,7 @@ const PhaseTwoScreen = ({ route, navigation }: any) => {
       villageName: villageName,
       formNo: route.params?.formNo,
     });
+    //navigation.navigate('WeekReportScreen');
   };
 
   const handleBack = () => {
@@ -1181,9 +1376,9 @@ const PhaseTwoScreen = ({ route, navigation }: any) => {
             payload.push({
               FormNoVal: '7',
               ElementMasterId: elementMasterId,
-              QuestionId: '1',
-              dateValue: String(formatDate(value) || 'dd-mm-yyyy'),
-              TableMstID: String(field.rdTableMasterID ?? '0'),
+              QuestionId: questionId,
+              TableMstID: masterId,
+              dateValue: formatDate(String(value)),
               IsFromMobileApp: '1',
             });
           });
@@ -1194,6 +1389,70 @@ const PhaseTwoScreen = ({ route, navigation }: any) => {
 
     return [];
   };
+
+  const formatDate = (dateString: string) => {
+    if (
+      !dateString ||
+      dateString === 'dd-mm-yyyy' ||
+      dateString === 'DD-MM-YYYY'
+    ) {
+      return '';
+    }
+
+    const parts = dateString.split(/[-/]/);
+
+    if (parts.length !== 3) return '';
+
+    let [first, second, third] = parts;
+
+    // YYYY-MM-DD -> DD-MM-YYYY
+    if (first.length === 4) {
+      return `${third.padStart(2, '0')}-${second.padStart(2, '0')}-${first}`;
+    }
+
+    // DD-MM-YYYY -> DD-MM-YYYY
+    return `${first.padStart(2, '0')}-${second.padStart(2, '0')}-${third}`;
+  };
+
+  // const getDatePayload = (questionId: string) => {
+  //   if (String(formNo) === '7' && String(questionId) === '1') {
+  //     const payload: any[] = [];
+
+  //     questionDetails
+  //       .filter(
+  //         (item: any) =>
+  //           Number(item.rdFormElementId) === 9 &&
+  //           String(item.rdFormQuestionID) === '1',
+  //       )
+  //       .forEach((monthItem: any) => {
+  //         const elementMasterId = String(monthItem.elementmstid);
+
+  //         const tableData = accordian211Data[elementMasterId] || [];
+
+  //         tableData.forEach((field: any) => {
+  //           if (Number(field.rdtblInputType) !== 7) return;
+
+  //           const masterId = String(field.rdTableMasterID);
+
+  //           const value =
+  //             table211Values[masterId] ?? field.rdtblElementVal ?? '';
+
+  //           payload.push({
+  //             FormNoVal: '7',
+  //             ElementMasterId: elementMasterId,
+  //             QuestionId: '1',
+  //             dateValue: String(formatDate(value) || 'dd-mm-yyyy'),
+  //             TableMstID: String(field.rdTableMasterID ?? '0'),
+  //             IsFromMobileApp: '1',
+  //           });
+  //         });
+  //       });
+
+  //     return payload;
+  //   }
+
+  //   return [];
+  // };
 
   const getRadioPayload = (questionId: string) => {
     if (String(formNo) === '7' && String(questionId) === '1') {
@@ -1272,7 +1531,6 @@ const PhaseTwoScreen = ({ route, navigation }: any) => {
   const gettableDocumentPayload = async (questionId?: string) => {
     const documentPayload: any[] = [];
 
-    // SPECIAL CASE: FORM 7, QUESTION 1
     if (String(formNo) === '7' && String(questionId) === '1') {
       const monthItems = questionDetails.filter(
         (item: any) =>
@@ -1567,11 +1825,10 @@ const PhaseTwoScreen = ({ route, navigation }: any) => {
       const questionId = activeQuestion?.questionID;
 
       if (!questionId) {
-        Alert.alert('Error', 'Invalid question');
+        // Alert.alert('Error', 'Invalid question');
+        showCustomAlert('error', 'Invalid question');
         return;
       }
-
-      //textbox
 
       for (const item of questionDetails) {
         if (Number(item.rdFormElementId ?? item.rdformelementid) !== 1) {
@@ -1596,9 +1853,13 @@ const PhaseTwoScreen = ({ route, navigation }: any) => {
           value === undefined || value === null || String(value).trim() === '';
 
         if (isEmpty) {
-          Alert.alert(
-            'Error',
-            `Please fill the textbox for \n${item.rdFormLableName}`,
+          // Alert.alert(
+          //   'Error',
+          //   `Please fill the textbox for \n${item.rdFormLableName}`,
+          // );
+          showCustomAlert(
+            'error',
+            `Please fill the textbox for \n${item.rdFormLableName} भरा`,
           );
 
           return;
@@ -1611,8 +1872,12 @@ const PhaseTwoScreen = ({ route, navigation }: any) => {
       );
 
       if (!validationResult.valid) {
-        Alert.alert(
-          'Error',
+        // Alert.alert(
+        //   'Error',
+        //   validationResult.message || 'Please enter valid values.',
+        // );
+        showCustomAlert(
+          'error',
           validationResult.message || 'Please enter valid values.',
         );
 
@@ -1676,14 +1941,58 @@ const PhaseTwoScreen = ({ route, navigation }: any) => {
           String(selectedValue).trim() === '0';
 
         if (isEmpty) {
-          Alert.alert(
-            'Error',
+          // Alert.alert(
+          //   'Error',
+          //   `कृपया ${item.rdFormLableName || 'या प्रश्नाचे उत्तर'} निवडा`,
+          // );
+          showCustomAlert(
+            'error',
             `कृपया ${item.rdFormLableName || 'या प्रश्नाचे उत्तर'} निवडा`,
           );
 
           return;
         }
       }
+
+      // for (const item of questionDetails) {
+      //   if (Number(item.rdFormElementId) !== 3) {
+      //     continue;
+      //   }
+
+      //   const elementMasterId = String(item.elementmstid);
+
+      //   if (isTextBoxReadOnly(elementMasterId)) {
+      //     continue;
+      //   }
+
+      //   const checkBoxList = item.apiValue?.checkBoxList || [];
+
+      //   const hasSelectedCheckbox = checkBoxList.some((check: any) => {
+      //     const bdoValue = bdoElementValues.find(
+      //       x =>
+      //         String(x.elementMasterId) === elementMasterId &&
+      //         String(x.chkID) === String(check.chkID),
+      //     );
+
+      //     const selectedValue = bdoValue?.chkVal ?? check.chkVal;
+
+      //     return String(selectedValue) === '1';
+      //   });
+
+      //   if (!hasSelectedCheckbox) {
+      //     // Alert.alert(
+      //     //   'Error',
+      //     //   `कृपया ${item.rdFormLableName || 'या प्रश्नाचे उत्तर'} निवडा`,
+      //     // );
+
+      //     showCustomAlert(
+      //       'error',
+      //       `कृपया ${item.rdFormLableName || 'या प्रश्नाचे उत्तर'} निवडा`,
+      //     );
+
+      //     return;
+      //   }
+      // }
 
       for (const item of questionDetails) {
         if (Number(item.rdFormElementId) !== 3) {
@@ -1692,31 +2001,34 @@ const PhaseTwoScreen = ({ route, navigation }: any) => {
 
         const elementMasterId = String(item.elementmstid);
 
-        // Skip validation when checkbox is read-only
         if (isTextBoxReadOnly(elementMasterId)) {
           continue;
         }
 
         const checkBoxList = item.apiValue?.checkBoxList || [];
 
-        const hasSelectedCheckbox = checkBoxList.some((check: any) => {
-          const bdoValue = bdoElementValues.find(
-            x =>
-              String(x.elementMasterId) === elementMasterId &&
-              String(x.chkID) === String(check.chkID),
-          );
+        const selectedCheckboxes = bdoElementValues.filter(
+          (x: any) =>
+            String(x.elementMasterId) === elementMasterId &&
+            x.chkID !== undefined &&
+            String(x.chkVal) === '1',
+        );
 
-          const selectedValue = bdoValue?.chkVal ?? check.chkVal;
+        const hasSelectedCheckbox =
+          selectedCheckboxes.length > 0 ||
+          checkBoxList.some((check: any) => String(check.chkVal) === '1');
 
-          return String(selectedValue) === '1';
+        console.log('CHECKBOX RESULT:', {
+          elementMasterId,
+          selectedCheckboxes,
+          hasSelectedCheckbox,
         });
 
         if (!hasSelectedCheckbox) {
-          Alert.alert(
-            'Error',
+          showCustomAlert(
+            'error',
             `कृपया ${item.rdFormLableName || 'या प्रश्नाचे उत्तर'} निवडा`,
           );
-
           return;
         }
       }
@@ -1729,7 +2041,6 @@ const PhaseTwoScreen = ({ route, navigation }: any) => {
       const jsontextboxpayload = getTextBoxPayload(questionId);
       const jsoncheckboxpayload = getCheckboxPayload(questionId);
       const jsondropdownPayload = getDropdownPayload(questionId);
-      //const jsondocumentpayload = await getDocumentPayload(questionId);
 
       const jsondocumentpayload = isForm7Question1
         ? await gettableDocumentPayload(questionId)
@@ -1749,7 +2060,7 @@ const PhaseTwoScreen = ({ route, navigation }: any) => {
         CurrentUseriD: String(userID ?? ''),
         jsontextboxpayload,
         jsoncheckboxpayload,
-        jsondropdownPayload,
+        jsondropdownpayload: jsondropdownPayload,
         jsondocumentpayload,
         dateList: isForm7Question1 ? dateList : [],
         radioJson: isForm7Question1 ? radioJson : [],
@@ -1775,25 +2086,40 @@ const PhaseTwoScreen = ({ route, navigation }: any) => {
 
       console.log('Version2 SUBMIT RESPONSE:', JSON.stringify(result, null, 2));
       if (!response.ok) {
-        Alert.alert(
-          'Error',
+        // Alert.alert(
+        //   'Error',
+        //   result?.responseMessage || 'Unable to submit data.',
+        // );
+        showCustomAlert(
+          'error',
           result?.responseMessage || 'Unable to submit data.',
         );
 
         return;
       }
 
-      Alert.alert(
-        'Success',
+      // Alert.alert(
+      //   'Success',
+      //   result?.responseMessage || 'Stage 1 data submitted successfully.',
+      // );
+      showCustomAlert(
+        'success',
         result?.responseMessage || 'Stage 1 data submitted successfully.',
       );
+      setTimeout(() => {
+        navigation.goBack();
+      }, 2000);
 
-      navigation.goBack();
+      //navigation.goBack();
     } catch (error: any) {
       console.error('Phase2 SUBMIT ERROR:', error);
 
-      Alert.alert(
-        'Error',
+      // Alert.alert(
+      //   'Error',
+      //   error?.message || 'Something went wrong while submitting data.',
+      // );
+      showCustomAlert(
+        'error',
         error?.message || 'Something went wrong while submitting data.',
       );
     } finally {
@@ -1827,7 +2153,8 @@ const PhaseTwoScreen = ({ route, navigation }: any) => {
       );
 
       if (!rowItems.length) {
-        Alert.alert('Information', 'Row not found.');
+        // Alert.alert('Information', 'Row not found.');
+        showCustomAlert('info', 'Row not found.');
         return;
       }
 
@@ -2065,16 +2392,17 @@ const PhaseTwoScreen = ({ route, navigation }: any) => {
       const isJpg = fileName.endsWith('.jpg') || fileName.endsWith('.jpeg');
 
       if (!isPdf && !isJpg) {
-        Alert.alert('Invalid File Type', 'Only PDF and JPG files are allowed.');
+        //Alert.alert('Invalid File Type', 'Only PDF and JPG files are allowed.');
+        showCustomAlert('error', 'Only PDF and JPG files are allowed.');
         return;
       }
 
       if (file.size && file.size > MAX_FILE_SIZE) {
-        Alert.alert('File Size Error', 'Selected file must be 10 MB or less');
+        //  Alert.alert('File Size Error', 'Selected file must be 10 MB or less');
+        showCustomAlert('error', 'Selected file must be 10 MB or less');
         return;
       }
 
-      // Unique key for each question and document element
       const answerKey = `${questionId}_${elementNo}_${elementMstId}_${tableMstId}`;
 
       setAnswers(prev => ({
@@ -2098,7 +2426,8 @@ const PhaseTwoScreen = ({ route, navigation }: any) => {
     } catch (err: any) {
       if (err?.message?.includes('cancelled')) return;
 
-      Alert.alert('Error', 'File selection failed');
+      // Alert.alert('Error', 'File selection failed');
+      showCustomAlert('error', 'File selection failed');
     }
   };
 
@@ -2117,12 +2446,14 @@ const PhaseTwoScreen = ({ route, navigation }: any) => {
       const isJpg = fileName.endsWith('.jpg') || fileName.endsWith('.jpeg');
 
       if (!isPdf && !isJpg) {
-        Alert.alert('Invalid File Type', 'Only PDF and JPG files are allowed.');
+        // Alert.alert('Invalid File Type', 'Only PDF and JPG files are allowed.');
+        showCustomAlert('error', 'Only PDF and JPG files are allowed.');
         return;
       }
 
       if (file.size && file.size > MAX_FILE_SIZE) {
-        Alert.alert('File Size Error', 'Selected file must be 10 MB or less');
+        // Alert.alert('File Size Error', 'Selected file must be 10 MB or less');
+        showCustomAlert('error', 'Selected file must be 10 MB or less');
         return;
       }
 
@@ -2138,104 +2469,80 @@ const PhaseTwoScreen = ({ route, navigation }: any) => {
     } catch (err: any) {
       if (err?.message?.includes('cancelled')) return;
 
-      Alert.alert('Error', 'File selection failed');
+      //  Alert.alert('Error', 'File selection failed');
+      showCustomAlert('error', 'File selection failed');
     }
   };
 
+  const getDropdownValue = (elementMasterId: string) => {
+    const element = bdoElementValues.find(
+      x => String(x.elementMasterId) === String(elementMasterId),
+    );
+
+    if (!element) {
+      return '';
+    }
+    if (element.value !== undefined && element.value !== null) {
+      return String(element.value);
+    }
+
+    const selectedOption = element.dropDownList?.find(
+      (option: any) =>
+        option.ddVal !== undefined &&
+        option.ddVal !== null &&
+        String(option.ddVal).trim() !== '',
+    );
+
+    return selectedOption ? String(selectedOption.ddVal) : '';
+  };
+
   const isTextBoxReadOnly = (elementMasterId: string) => {
-    const dropdown1 = bdoElementValues.find(
-      x => String(x.elementMasterId) === '1',
-    );
-    const dropdown2 = bdoElementValues.find(
-      x => String(x.elementMasterId) === '6',
-    );
+    const dropdown1 = getDropdownValue('1');
+    const dropdown2 = getDropdownValue('6');
+    const dropdown3 = getDropdownValue('18');
+    const dropdown4 = getDropdownValue('20');
+    const dropdown5 = getDropdownValue('22');
+    const dropdown6 = getDropdownValue('61');
+    const dropdown7 = getDropdownValue('77');
+    const dropdown8 = getDropdownValue('180');
+    const dropdown9 = getDropdownValue('251');
 
-    const dropdown3 = bdoElementValues.find(
-      x => String(x.elementMasterId) === '18',
-    );
-    const dropdown4 = bdoElementValues.find(
-      x => String(x.elementMasterId) === '20',
-    );
-
-    const dropdown5 = bdoElementValues.find(
-      x => String(x.elementMasterId) === '22',
-    );
-
-    const dropdown6 = bdoElementValues.find(
-      x => String(x.elementMasterId) === '61',
-    );
-
-    const dropdown7 = bdoElementValues.find(
-      x => String(x.elementMasterId) === '77',
-    );
-
-    const dropdown8 = bdoElementValues.find(
-      x => String(x.elementMasterId) === '180',
-    );
-
-    const dropdown9 = bdoElementValues.find(
-      x => String(x.elementMasterId) === '180',
-    );
-
-    const dropdown10 = bdoElementValues.find(
-      x => String(x.elementMasterId) === '251',
-    );
-
-    if (
-      ['2', '4'].includes(elementMasterId) &&
-      String(dropdown1?.value) === '2'
-    ) {
+    if (['2', '4'].includes(elementMasterId) && dropdown1 === '2') {
       return true;
     }
 
-    if (
-      ['10', '11'].includes(elementMasterId) &&
-      String(dropdown2?.value) === '4'
-    ) {
+    if (['10', '11'].includes(elementMasterId) && dropdown2 === '4') {
       return true;
     }
 
-    if (
-      ['19', '20', '21'].includes(elementMasterId) &&
-      String(dropdown3?.value) === '10'
-    ) {
+    if (['19', '20', '21'].includes(elementMasterId) && dropdown3 === '10') {
       return true;
     }
 
-    if (['21'].includes(elementMasterId) && String(dropdown4?.value) === '12') {
-      return true;
-    }
-    if (
-      ['23', '24'].includes(elementMasterId) &&
-      String(dropdown5?.value) === '14'
-    ) {
+    if (elementMasterId === '21' && dropdown4 === '12') {
       return true;
     }
 
-    if (['62'].includes(elementMasterId) && String(dropdown6?.value) === '28') {
+    if (['23', '24'].includes(elementMasterId) && dropdown5 === '14') {
       return true;
     }
 
-    if (['78'].includes(elementMasterId) && String(dropdown7?.value) === '30') {
-      return true;
-    }
-    if (
-      ['181'].includes(elementMasterId) &&
-      String(dropdown8?.value) === '55'
-    ) {
-      return true;
-    }
-    if (
-      ['183', '187'].includes(elementMasterId) &&
-      String(dropdown9?.value) === '56'
-    ) {
+    if (elementMasterId === '62' && dropdown6 === '28') {
       return true;
     }
 
-    if (
-      ['241'].includes(elementMasterId) &&
-      String(dropdown9?.value) === '56'
-    ) {
+    if (elementMasterId === '78' && dropdown7 === '30') {
+      return true;
+    }
+
+    if (elementMasterId === '181' && dropdown8 === '55') {
+      return true;
+    }
+
+    if (['183', '187', '241'].includes(elementMasterId) && dropdown8 === '56') {
+      return true;
+    }
+    if (elementMasterId === '241' && dropdown9 === '84') {
       return true;
     }
 
@@ -2498,6 +2805,7 @@ const PhaseTwoScreen = ({ route, navigation }: any) => {
                 style={styles.readOnlyCheckboxRow}
                 activeOpacity={isReadOnly ? 1 : 0.7}
                 onPress={() => {
+                  if (isReadOnly) return;
                   const newChkVal = isChecked ? '0' : '1';
 
                   setBdoElementValues(prev => {
@@ -2510,8 +2818,8 @@ const PhaseTwoScreen = ({ route, navigation }: any) => {
 
                     const newValue = {
                       elementMasterId: String(item.elementmstid),
-                      elementId: String(item.elementId),
-                      questionId: String(item.questionId),
+                      elementId: String(item.rdFormElementId),
+                      questionId: String(item.rdFormQuestionID),
                       chkID: String(check.chkID),
                       chkVal: newChkVal,
                     };
@@ -2630,13 +2938,6 @@ const PhaseTwoScreen = ({ route, navigation }: any) => {
     );
   };
 
-  const formatDate = (dateString: string) => {
-    if (!dateString) return '';
-    const [year, month, day] = dateString.split(/[-/]/);
-    if (!year || !month || !day) return dateString;
-    return `${day.padStart(2, '0')}-${month.padStart(2, '0')}-${year}`;
-  };
-
   const renderTable = (item: any) => {
     const tableItems = questionDetails.filter(
       (x: any) =>
@@ -2659,8 +2960,7 @@ const PhaseTwoScreen = ({ route, navigation }: any) => {
     );
 
     const visibleDataColumns = showActionColumn ? totalCols : totalCols;
-
-    const specialElementIds = ['93', '1003', '1004', '136'];
+    const isEntireTableReadOnly = getDropdownValue('251') === '84';
 
     return (
       <View style={styles.dynamicField}>
@@ -2668,282 +2968,306 @@ const PhaseTwoScreen = ({ route, navigation }: any) => {
           {item.rdFormElementNo}. {item.rdFormLableName}
         </Text>
 
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator
-          contentContainerStyle={styles.tableScrollContent}
+        <View
+          style={[
+            styles.tableDisabledWrapper,
+            isEntireTableReadOnly && styles.disabledTable,
+          ]}
         >
-          <View>
-            {Array.from({ length: totalRows }, (_, rowIndex) => {
-              const rowNumber = rowIndex + 1;
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator
+            contentContainerStyle={styles.tableScrollContent}
+          >
+            <View>
+              {Array.from({ length: totalRows }, (_, rowIndex) => {
+                const rowNumber = rowIndex + 1;
 
-              return (
-                <View
-                  key={`table-row-${rowNumber}`}
-                  style={
-                    rowNumber === 1 ? styles.tableHeaderRow : styles.tableRow
-                  }
-                >
-                  {Array.from({ length: visibleDataColumns }, (_, colIndex) => {
-                    const columnNumber = colIndex + 1;
+                return (
+                  <View
+                    key={`table-row-${rowNumber}`}
+                    style={
+                      rowNumber === 1 ? styles.tableHeaderRow : styles.tableRow
+                    }
+                  >
+                    {Array.from(
+                      { length: visibleDataColumns },
+                      (_, colIndex) => {
+                        const columnNumber = colIndex + 1;
 
-                    const cell = tableItems.find(
-                      (x: any) =>
-                        Number(x.rdTableRowsNum) === rowNumber &&
-                        Number(x.rdTableColumnsNum) === columnNumber,
-                    );
-                    const cellElementMasterId = String(cell?.elementmstid);
+                        const cell = tableItems.find(
+                          (x: any) =>
+                            Number(x.rdTableRowsNum) === rowNumber &&
+                            Number(x.rdTableColumnsNum) === columnNumber,
+                        );
+                        const cellElementMasterId = String(cell?.elementmstid);
 
-                    const cellColumnNumber = Number(cell?.rdTableColumnsNum);
+                        const cellColumnNumber = Number(
+                          cell?.rdTableColumnsNum,
+                        );
 
-                    const isSpecialInput =
-                      (['93', '1003', '136'].includes(cellElementMasterId) &&
-                        cellColumnNumber > totalCols - 2) ||
-                      (cellElementMasterId === '1004' && cellColumnNumber > 1);
+                        const isSpecialInput =
+                          (['93', '1003', '136'].includes(
+                            cellElementMasterId,
+                          ) &&
+                            cellColumnNumber > totalCols - 2) ||
+                          (cellElementMasterId === '1004' &&
+                            cellColumnNumber > 1);
 
-                    const cellValue = bdoElementValues.find(
-                      (x: any) =>
-                        String(x.elementMasterId) ===
-                          String(cell?.elementmstid) &&
-                        String(x.txtTableMstID ?? x.tableMstID ?? 0) ===
-                          String(cell?.tableMstId ?? 0),
-                    );
+                        const cellValue = bdoElementValues.find(
+                          (x: any) =>
+                            String(x.elementMasterId) ===
+                              String(cell?.elementmstid) &&
+                            String(x.txtTableMstID ?? x.tableMstID ?? 0) ===
+                              String(cell?.tableMstId ?? 0),
+                        );
 
-                    const answerKey =
-                      `${cell?.rdFormQuestionID ?? item?.rdFormQuestionID}_` +
-                      `${cell?.rdFormElementNo}_` +
-                      `${cell?.elementmstid}_${cell?.tableMstId ?? 0}`;
+                        const answerKey =
+                          `${
+                            cell?.rdFormQuestionID ?? item?.rdFormQuestionID
+                          }_` +
+                          `${cell?.rdFormElementNo}_` +
+                          `${cell?.elementmstid}_${cell?.tableMstId ?? 0}`;
 
-                    const uploadedFile = answers?.[answerKey]?.files?.[0];
+                        const uploadedFile = answers?.[answerKey]?.files?.[0];
 
-                    const key = getTableCellKey(cell);
+                        const key = getTableCellKey(cell);
 
-                    const apiValue =
-                      cellValue?.value ??
-                      cellValue?.Value ??
-                      cellValue?.apiValue?.value ??
-                      cellValue?.rdFormTextBoxSubmitVal;
+                        const apiValue =
+                          cellValue?.value ??
+                          cellValue?.Value ??
+                          cellValue?.apiValue?.value ??
+                          cellValue?.rdFormTextBoxSubmitVal;
 
-                    const currentValue =
-                      tableCellValues[key] ??
-                      apiValue ??
-                      cell?.rdTableFieldName ??
-                      '';
+                        const currentValue =
+                          tableCellValues[key] ??
+                          apiValue ??
+                          cell?.rdTableFieldName ??
+                          '';
 
-                    const elementType = Number(cell?.rdTableElementId);
+                        const elementType = Number(cell?.rdTableElementId);
 
-                    const dropdown6 = bdoElementValues.find(
-                      x => String(x.elementMasterId) === '61',
-                    );
+                        const dropdown6 = bdoElementValues.find(
+                          x => String(x.elementMasterId) === '61',
+                        );
 
-                    const isReadOnlyForDropdown6 =
-                      String(dropdown6?.value) === '28' &&
-                      String(cell?.elementmstid) === '133' &&
-                      ['740', '741'].includes(
-                        String(
-                          cellValue?.txtTableMstID ??
-                            cellValue?.tableMstID ??
-                            cell?.tableMstId,
-                        ),
-                      );
+                        const isReadOnlyForDropdown6 =
+                          String(dropdown6?.value) === '28' &&
+                          String(cell?.elementmstid) === '133' &&
+                          ['740', '741'].includes(
+                            String(
+                              cellValue?.txtTableMstID ??
+                                cellValue?.tableMstID ??
+                                cell?.tableMstId,
+                            ),
+                          );
 
-                    const isCellReadOnly =
-                      String(cellValue?.txtBoxReadOnlyFlag) === '1' ||
-                      isReadOnlyForDropdown6;
+                        const isCellReadOnly =
+                          String(cellValue?.txtBoxReadOnlyFlag) === '1' ||
+                          isReadOnlyForDropdown6;
 
-                    const textOnlyIds = ['241', '1079'];
-                    const numberOnlyIds = [
-                      '216',
-                      '214',
-                      '235',
-                      '176',
-                      '179',
-                      '141',
-                    ];
-                    const greaterThanZeroIds = [
-                      '1076',
-                      '1074',
-                      '1077',
-                      '1078',
-                      '299',
-                      '290',
-                      '289',
-                    ];
+                        const textOnlyIds = ['241', '1079'];
+                        const numberOnlyIds = [
+                          '216',
+                          '214',
+                          '235',
+                          '176',
+                          '179',
+                          '141',
+                        ];
+                        const greaterThanZeroIds = [
+                          '1076',
+                          '1074',
+                          '1077',
+                          '1078',
+                          '299',
+                          '290',
+                          '289',
+                        ];
 
-                    return (
-                      <View
-                        key={`table-cell-${rowNumber}-${columnNumber}`}
-                        style={[
-                          styles.tableCell,
-                          rowNumber === 1 && styles.tableHeaderCellContainer,
-                        ]}
-                      >
-                        {rowNumber === 1 ? (
-                          <Text style={styles.tableHeaderCell}>
-                            {cell?.rdTableFieldName ?? '-'}
-                          </Text>
-                        ) : isSpecialInput ? (
-                          <View style={{ width: 150, padding: 5 }}>
-                            <Text style={styles.fieldLabel}>
-                              {cell?.rdTableFieldName ?? ''}
-                            </Text>
+                        return (
+                          <View
+                            key={`table-cell-${rowNumber}-${columnNumber}`}
+                            style={[
+                              styles.tableCell,
+                              rowNumber === 1 &&
+                                styles.tableHeaderCellContainer,
+                            ]}
+                          >
+                            {rowNumber === 1 ? (
+                              <Text style={styles.tableHeaderCell}>
+                                {cell?.rdTableFieldName ?? '-'}
+                              </Text>
+                            ) : isSpecialInput ? (
+                              <View style={{ width: 150, padding: 5 }}>
+                                <Text style={styles.fieldLabel}>
+                                  {cell?.rdTableFieldName ?? ''}
+                                </Text>
 
-                            <TextInput
-                              style={[
-                                styles.tableInput,
-                                isCellReadOnly && {
-                                  backgroundColor: '#E5E7EB',
-                                  color: '#898a8b',
-                                  borderColor: '#D1D5DB',
-                                },
-                              ]}
-                              value={
-                                String(currentValue) ===
-                                String(cell?.rdTableFieldName)
-                                  ? ''
-                                  : String(currentValue)
-                              }
-                              editable={
-                                String(cellValue?.txtBoxReadOnlyFlag) !== '1'
-                              }
-                              placeholder="Enter value"
-                              onChangeText={value =>
-                                updateTableCellValue(cell, value)
-                              }
-                            />
-                          </View>
-                        ) : elementType === 1 ? (
-                          (() => {
-                            const masterId = String(
-                              cell?.elementmstid ??
-                                cell?.elementMasterId ??
-                                cell?.elementMstId,
-                            );
+                                <TextInput
+                                  style={[
+                                    styles.tableInput,
+                                    isCellReadOnly && {
+                                      backgroundColor: '#E5E7EB',
+                                      color: '#898a8b',
+                                      borderColor: '#D1D5DB',
+                                    },
+                                  ]}
+                                  value={
+                                    String(currentValue) ===
+                                    String(cell?.rdTableFieldName)
+                                      ? ''
+                                      : String(currentValue)
+                                  }
+                                  editable={
+                                    String(cellValue?.txtBoxReadOnlyFlag) !==
+                                    '1'
+                                  }
+                                  placeholder="Enter value"
+                                  onChangeText={value =>
+                                    updateTableCellValue(cell, value)
+                                  }
+                                />
+                              </View>
+                            ) : elementType === 1 ? (
+                              (() => {
+                                const masterId = String(
+                                  cell?.elementmstid ??
+                                    cell?.elementMasterId ??
+                                    cell?.elementMstId,
+                                );
 
-                            const isTextOnly = textOnlyIds.includes(masterId);
-                            const isNumberOnly =
-                              numberOnlyIds.includes(masterId);
-                            const isGreaterThanZero =
-                              greaterThanZeroIds.includes(masterId);
+                                const isTextOnly =
+                                  textOnlyIds.includes(masterId);
+                                const isNumberOnly =
+                                  numberOnlyIds.includes(masterId);
+                                const isGreaterThanZero =
+                                  greaterThanZeroIds.includes(masterId);
 
-                            const placeholder = isTextOnly
-                              ? 'Enter Text Only'
-                              : isGreaterThanZero
-                              ? 'Enter value \ngreater than 0'
-                              : 'Enter Number';
+                                const placeholder = isTextOnly
+                                  ? 'Enter Text Only'
+                                  : isGreaterThanZero
+                                  ? 'Enter value \ngreater than 0'
+                                  : 'Enter Number';
 
-                            return (
-                              <TextInput
-                                style={[
-                                  styles.tableInput,
-                                  isCellReadOnly && {
-                                    backgroundColor: '#E5E7EB',
-                                    color: '#898a8b',
-                                    borderColor: '#D1D5DB',
-                                  },
-                                ]}
-                                value={String(currentValue)}
-                                placeholder={placeholder}
-                                multiline={true}
-                                placeholderTextColor="#999"
-                                keyboardType={
-                                  isTextOnly ? 'default' : 'numeric'
+                                return (
+                                  <TextInput
+                                    style={[
+                                      styles.tableInput,
+                                      isCellReadOnly && {
+                                        backgroundColor: '#E5E7EB',
+                                        color: '#898a8b',
+                                        borderColor: '#D1D5DB',
+                                      },
+                                    ]}
+                                    value={String(currentValue)}
+                                    placeholder={placeholder}
+                                    multiline={true}
+                                    placeholderTextColor="#999"
+                                    keyboardType={
+                                      isTextOnly ? 'default' : 'numeric'
+                                    }
+                                    editable={
+                                      !isEntireTableReadOnly && !isCellReadOnly
+                                    }
+                                    onChangeText={value => {
+                                      if (isCellReadOnly) return;
+                                      if (isTextOnly) {
+                                        if (/^[a-zA-Z\s]*$/.test(value)) {
+                                          updateTableCellValue(cell, value);
+                                        }
+                                        return;
+                                      }
+
+                                      if (isNumberOnly) {
+                                        if (/^\d*$/.test(value)) {
+                                          updateTableCellValue(cell, value);
+                                        }
+                                        return;
+                                      }
+
+                                      if (isGreaterThanZero) {
+                                        if (
+                                          value === '' ||
+                                          /^[1-9]\d*$/.test(value)
+                                        ) {
+                                          updateTableCellValue(cell, value);
+                                        }
+                                        return;
+                                      }
+                                      updateTableCellValue(cell, value);
+                                    }}
+                                  />
+                                );
+                              })()
+                            ) : elementType === 4 ? (
+                              <TouchableOpacity
+                                //style={styles.tableDateInput}
+                                style={styles.chooseFileButton1}
+                                activeOpacity={0.7}
+                                disabled={isEntireTableReadOnly}
+                                onPress={() =>
+                                  handleDocumentUpload(
+                                    String(cell?.rdFormElementNo),
+                                    Number(
+                                      cell?.rdFormQuestionID ??
+                                        item?.rdFormQuestionID,
+                                    ),
+                                    String(
+                                      cell?.elementmstid ?? cell?.elementMstId,
+                                    ),
+                                    Number(cell?.tableMstId ?? 0),
+                                  )
                                 }
-                                editable={!isCellReadOnly}
-                                onChangeText={value => {
-                                  if (isCellReadOnly) return;
-                                  if (isTextOnly) {
-                                    if (/^[a-zA-Z\s]*$/.test(value)) {
-                                      updateTableCellValue(cell, value);
-                                    }
-                                    return;
-                                  }
+                              >
+                                <Icon
+                                  name="cloud-upload-outline"
+                                  size={22}
+                                  color="#0B63B6"
+                                />
 
-                                  if (isNumberOnly) {
-                                    if (/^\d*$/.test(value)) {
-                                      updateTableCellValue(cell, value);
-                                    }
-                                    return;
-                                  }
+                                <Text style={styles.tableDateText}>
+                                  {uploadedFile?.name || 'Choose File'}
+                                </Text>
+                              </TouchableOpacity>
+                            ) : (
+                              <Text style={styles.tableCellText}>
+                                {currentValue || '-'}
+                              </Text>
+                            )}
+                          </View>
+                        );
+                      },
+                    )}
 
-                                  if (isGreaterThanZero) {
-                                    if (
-                                      value === '' ||
-                                      /^[1-9]\d*$/.test(value)
-                                    ) {
-                                      updateTableCellValue(cell, value);
-                                    }
-                                    return;
-                                  }
-                                  updateTableCellValue(cell, value);
-                                }}
-                              />
-                            );
-                          })()
-                        ) : elementType === 4 ? (
+                    {showActionColumn && (
+                      <View style={styles.tableCell}>
+                        {rowNumber === 1 ? (
+                          <Text style={styles.tableHeaderCell}>Action</Text>
+                        ) : (
                           <TouchableOpacity
-                            //style={styles.tableDateInput}
-                            style={styles.chooseFileButton1}
-                            activeOpacity={0.7}
+                            disabled={isEntireTableReadOnly}
+                            style={styles.deleteButton}
                             onPress={() =>
-                              handleDocumentUpload(
-                                String(cell?.rdFormElementNo),
-                                Number(
-                                  cell?.rdFormQuestionID ??
-                                    item?.rdFormQuestionID,
-                                ),
-                                String(
-                                  cell?.elementmstid ?? cell?.elementMstId,
-                                ),
-                                Number(cell?.tableMstId ?? 0),
-                              )
+                              handleDeleteTableRow(rowNumber, tableItems)
                             }
                           >
                             <Icon
-                              name="cloud-upload-outline"
-                              size={22}
-                              color="#0B63B6"
+                              name="delete-outline"
+                              size={16}
+                              color="#FFFFFF"
                             />
-
-                            <Text style={styles.tableDateText}>
-                              {uploadedFile?.name || 'Choose File'}
-                            </Text>
+                            <Text style={styles.deleteButtonText}>DELETE</Text>
                           </TouchableOpacity>
-                        ) : (
-                          <Text style={styles.tableCellText}>
-                            {currentValue || '-'}
-                          </Text>
                         )}
                       </View>
-                    );
-                  })}
-
-                  {showActionColumn && (
-                    <View style={styles.tableCell}>
-                      {rowNumber === 1 ? (
-                        <Text style={styles.tableHeaderCell}>Action</Text>
-                      ) : (
-                        <TouchableOpacity
-                          style={styles.deleteButton}
-                          onPress={() =>
-                            handleDeleteTableRow(rowNumber, tableItems)
-                          }
-                        >
-                          <Icon
-                            name="delete-outline"
-                            size={16}
-                            color="#FFFFFF"
-                          />
-                          <Text style={styles.deleteButtonText}>DELETE</Text>
-                        </TouchableOpacity>
-                      )}
-                    </View>
-                  )}
-                </View>
-              );
-            })}
-          </View>
-        </ScrollView>
+                    )}
+                  </View>
+                );
+              })}
+            </View>
+          </ScrollView>
+        </View>
       </View>
     );
   };
@@ -2999,7 +3323,6 @@ const PhaseTwoScreen = ({ route, navigation }: any) => {
 
     const totalColumns = Number(tableData[0]?.rdtblTotalTableColumnsNum || 0);
 
-    // Sort API fields by row and column
     const getField = (row: number, column: number) => {
       return tableData.find(
         (field: any) =>
@@ -3039,7 +3362,6 @@ const PhaseTwoScreen = ({ route, navigation }: any) => {
         );
       }
 
-      // InputType 7: Date Picker
       if (inputType === 7) {
         return (
           <TouchableOpacity
@@ -3068,14 +3390,30 @@ const PhaseTwoScreen = ({ route, navigation }: any) => {
                 value={
                   fieldValue
                     ? new Date(fieldValue.split('/').reverse().join('-'))
-                    : new Date()
+                    : new Date(2025, 8, 17)
                 }
                 mode="date"
-                maximumDate={new Date()}
                 onChange={(event, date) => {
                   setDatePicker211Cell(null);
 
                   if (event.type === 'set' && date) {
+                    const minDate = new Date(2025, 8, 17);
+                    const maxDate = new Date(2026, 2, 31);
+
+                    const selectedDate = new Date(
+                      date.getFullYear(),
+                      date.getMonth(),
+                      date.getDate(),
+                    );
+
+                    if (selectedDate < minDate || selectedDate > maxDate) {
+                      showCustomAlert(
+                        'info',
+                        'कृपया १७-०९-२०२५ ते ३१-०३-२०२६ या दरम्यानची तारीख निवडा.',
+                      );
+                      return;
+                    }
+
                     const formattedDate = [
                       String(date.getDate()).padStart(2, '0'),
                       String(date.getMonth() + 1).padStart(2, '0'),
@@ -3169,21 +3507,25 @@ const PhaseTwoScreen = ({ route, navigation }: any) => {
   };
 
   const renderRadioCard = (item: any) => {
-    // Get all six month records for Element ID 9
     const monthItems = questionDetails.filter(
       (x: any) =>
         Number(x.rdFormElementId) === 9 &&
         String(x.rdFormQuestionID) === String(item.rdFormQuestionID),
     );
 
+    if (
+      String(item.rdFormNo) === '7' &&
+      String(item.rdFormQuestionID) === '3'
+    ) {
+      return null;
+    }
+
     return (
       <View style={styles.dynamicField}>
         {monthItems.map((monthItem: any, index: number) => {
           const monthName = monthItem.rdFormLableName || '';
-
           const elementMasterId = String(monthItem.elementmstid);
 
-          // Match month with GetFormsAllElements API
           const elementData = bdoElementValues.find(
             (x: any) =>
               String(x.elementMasterId) === elementMasterId &&
@@ -3191,7 +3533,6 @@ const PhaseTwoScreen = ({ route, navigation }: any) => {
               String(x.questionId) === String(monthItem.rdFormQuestionID),
           );
 
-          // Dynamic radio options
           const activities = elementData?.radioButtonList || [];
 
           const isExpanded = expanded211Month === elementMasterId;
@@ -3201,10 +3542,9 @@ const PhaseTwoScreen = ({ route, navigation }: any) => {
 
           return (
             <View
-              key={`month-${elementMasterId}`}
+              key={`month-${elementMasterId}-${index}`}
               style={styles.month211Container}
             >
-              {/* MONTH CARD HEADER */}
               <TouchableOpacity
                 style={styles.month211Header}
                 activeOpacity={0.8}
@@ -3223,10 +3563,8 @@ const PhaseTwoScreen = ({ route, navigation }: any) => {
                 />
               </TouchableOpacity>
 
-              {/* EXPANDED MONTH CONTENT */}
               {isExpanded && (
                 <View style={styles.month211Content}>
-                  {/* RADIO OPTIONS FROM API */}
                   <View style={styles.activity211Container}>
                     {activities.length > 0 ? (
                       activities.map((activity: any) => {
@@ -3244,7 +3582,6 @@ const PhaseTwoScreen = ({ route, navigation }: any) => {
                                 [elementMasterId]: activity.rdId,
                               }));
 
-                              // Load table for the selected month
                               fetchAccordianForm(
                                 monthItem.rdFormQuestionID,
                                 elementMasterId,
@@ -3274,11 +3611,285 @@ const PhaseTwoScreen = ({ route, navigation }: any) => {
                     )}
                   </View>
 
-                  {/* TABLE AFTER ACTIVITY SELECTION */}
                   {selectedActivity !== '' && (
                     <View style={styles.month211TableWrapper}>
                       {render211Table(elementMasterId)}
                     </View>
+                  )}
+                </View>
+              )}
+            </View>
+          );
+        })}
+      </View>
+    );
+  };
+
+  const renderQuestion3Form7 = (monthItems: any[]) => {
+    const uniqueMonths = Array.from(
+      new Map(
+        monthItems.map((x: any) => [
+          `${String(x.rdFormElementNo || '').trim()}-${String(
+            x.rdFormLableName || '',
+          ).trim()}`,
+          x,
+        ]),
+      ).values(),
+    );
+    const formatQuestion3Date = (date: string) => {
+      if (!date) return '';
+
+      const parts = date.split(/[-/]/);
+
+      if (parts.length !== 3) return date;
+
+      return `${parts[0].padStart(2, '0')}/${parts[1].padStart(2, '0')}/${
+        parts[2]
+      }`;
+    };
+
+    const handleQuestion3DateChange = (event: any, selectedDate?: Date) => {
+      const fieldId = question3DatePicker;
+
+      if (event.type === 'set' && selectedDate && fieldId) {
+        const minDate = new Date(2025, 8, 17);
+        const maxDate = new Date(2026, 2, 31);
+
+        // Compare dates without considering time
+        const selected = new Date(
+          selectedDate.getFullYear(),
+          selectedDate.getMonth(),
+          selectedDate.getDate(),
+        );
+
+        if (selected < minDate || selected > maxDate) {
+          showCustomAlert(
+            'info',
+            'कृपया १७-०९-२०२५ ते ३१-०३-२०२६ या दरम्यानची तारीख निवडा.',
+          );
+
+          setQuestion3DatePicker(null);
+          return;
+        }
+
+        const day = String(selectedDate.getDate()).padStart(2, '0');
+        const month = String(selectedDate.getMonth() + 1).padStart(2, '0');
+        const year = selectedDate.getFullYear();
+
+        setQuestion3Dates((prev: any) => ({
+          ...prev,
+          [fieldId]: `${day}/${month}/${year}`,
+        }));
+      }
+
+      setQuestion3DatePicker(null);
+    };
+
+    return (
+      <View style={{ width: '100%' }}>
+        {uniqueMonths.map((monthItem: any) => {
+          const masterId = String(monthItem.elementmstid);
+          const isExpanded = expanded211Month === masterId;
+          const isLoading = loading211Table[masterId];
+
+          const fields = question3ApiData.filter(
+            (x: any) => String(x.elementmstid) === masterId,
+          );
+
+          return (
+            <View
+              key={`${monthItem.rdFormElementNo}-${monthItem.rdFormLableName}`}
+              style={styles.month211Container}
+            >
+              <TouchableOpacity
+                style={styles.month211Header}
+                activeOpacity={0.8}
+                onPress={() => {
+                  if (isExpanded) {
+                    setExpanded211Month(null);
+                    return;
+                  }
+
+                  setExpanded211Month(masterId);
+
+                  if (!accordian211Data[masterId]?.length) {
+                    fetchQuestion3Form7('3', masterId);
+                  }
+                }}
+              >
+                <Text style={styles.month211Title}>
+                  {monthItem.rdFormElementNo}. {monthItem.rdFormLableName}
+                </Text>
+
+                <Icon
+                  name={isExpanded ? 'chevron-up' : 'chevron-down'}
+                  size={25}
+                  color="#084A8A"
+                />
+              </TouchableOpacity>
+
+              {isExpanded && (
+                <View style={styles.question3Fields}>
+                  {isLoading ? (
+                    <ActivityIndicator size="small" color="#084A8A" />
+                  ) : fields.length > 0 ? (
+                    fields.map((field: any) => {
+                      const fieldId = String(field.rdTableMasterID);
+                      const type = Number(field.rdtblInputType);
+
+                      return (
+                        <View key={fieldId} style={styles.question3Field}>
+                          <Text style={styles.question3Label}>
+                            {field.rdtblTableFieldName}
+                          </Text>
+
+                          {type === 1 && (
+                            <TextInput
+                              style={styles.question3Input}
+                              placeholder="Enter text"
+                              value={
+                                question3Values[fieldId] ??
+                                field.rdtblElementVal ??
+                                ''
+                              }
+                              onChangeText={value =>
+                                setQuestion3Values((prev: any) => ({
+                                  ...prev,
+                                  [fieldId]: value,
+                                }))
+                              }
+                            />
+                          )}
+
+                          {type === 2 && (
+                            <TouchableOpacity style={styles.question3Input}>
+                              <Text style={styles.question3Placeholder}>
+                                {question3Values[fieldId] ??
+                                  field.rdtblElementVal ??
+                                  '-- Select --'}
+                              </Text>
+
+                              <Icon
+                                name="chevron-down"
+                                size={19}
+                                color="#084A8A"
+                              />
+                            </TouchableOpacity>
+                          )}
+
+                          {type === 7 && (
+                            <>
+                              <TouchableOpacity
+                                style={styles.question3Input}
+                                onPress={() => setQuestion3DatePicker(fieldId)}
+                              >
+                                <Text style={styles.table211DateText}>
+                                  {question3Dates[fieldId] ??
+                                    formatQuestion3Date(
+                                      field.rdtblElementVal,
+                                    ) ??
+                                    'dd/mm/yyyy'}
+                                </Text>
+
+                                <Icon
+                                  name="calendar"
+                                  size={19}
+                                  color="#084A8A"
+                                />
+                              </TouchableOpacity>
+
+                              {question3DatePicker === fieldId && (
+                                <DateTimePicker
+                                  value={(() => {
+                                    const date =
+                                      question3Dates[fieldId] ||
+                                      formatQuestion3Date(
+                                        field.rdtblElementVal,
+                                      );
+
+                                    if (!date) return new Date();
+
+                                    const [day, month, year] = date
+                                      .split('/')
+                                      .map(Number);
+
+                                    return new Date(year, month - 1, day);
+                                  })()}
+                                  //minimumDate={new Date(2025, 8, 17)}
+                                  maximumDate={new Date()}
+                                  onChange={handleQuestion3DateChange}
+                                  mode="date"
+                                  display="default"
+                                />
+                              )}
+                            </>
+                          )}
+
+                          {type === 4 && (
+                            <View>
+                              <TouchableOpacity
+                                style={styles.chooseFileButton}
+                                onPress={() => handletableFile(fieldId)}
+                              >
+                                <Icon
+                                  name="cloud-upload-outline"
+                                  size={22}
+                                  color="#0B63B6"
+                                />
+
+                                <Text style={styles.chooseFileText}>
+                                  {table211Files[fieldId]?.name
+                                    ? 'Replace File'
+                                    : 'Choose File'}
+                                </Text>
+                              </TouchableOpacity>
+
+                              {(table211Files[fieldId]?.name ||
+                                field.rdtblElementVal) && (
+                                <View style={styles.question3SelectedFile}>
+                                  <Icon
+                                    name="file-document-outline"
+                                    size={20}
+                                    color="#16834A"
+                                  />
+
+                                  <Text
+                                    style={styles.question3FileName}
+                                    numberOfLines={2}
+                                  >
+                                    {table211Files[fieldId]?.name ||
+                                      field.rdtblElementVal}
+                                  </Text>
+
+                                  <TouchableOpacity
+                                    onPress={() => {
+                                      setTable211Files((prev: any) => {
+                                        const updated = { ...prev };
+                                        delete updated[fieldId];
+                                        return updated;
+                                      });
+
+                                      setQuestion3Files((prev: any) => ({
+                                        ...prev,
+                                        [fieldId]: '',
+                                      }));
+                                    }}
+                                  >
+                                    <Icon
+                                      name="close-circle"
+                                      size={20}
+                                      color="#D32F2F"
+                                    />
+                                  </TouchableOpacity>
+                                </View>
+                              )}
+                            </View>
+                          )}
+                        </View>
+                      );
+                    })
+                  ) : (
+                    <Text style={styles.documentNote}>No data available.</Text>
                   )}
                 </View>
               )}
@@ -3314,14 +3925,84 @@ const PhaseTwoScreen = ({ route, navigation }: any) => {
       case 7:
         return renderDatePicker(item);
 
+      // case 9: {
+      //   const isQuestion3 =
+      //     String(item.rdFormQuestionID) === '3' && String(formNo) === '7';
+
+      //   if (isQuestion3) {
+      //     const question3Items = questionDetails.filter(
+      //       (x: any) =>
+      //         String(x.rdFormQuestionID) === '3' &&
+      //         String(x.rdFormElementId) === '9',
+      //     );
+
+      //     const uniqueItems = Array.from(
+      //       new Map(
+      //         question3Items.map((x: any) => [
+      //           `${String(x.rdFormElementNo).trim()}_${String(
+      //             x.rdFormLableName || '',
+      //           ).trim()}`,
+      //           x,
+      //         ]),
+      //       ).values(),
+      //     );
+
+      //     const firstItem = uniqueItems[0];
+
+      //     if (!firstItem) return null;
+
+      //     const currentKey = `${String(item.rdFormElementNo).trim()}_${String(
+      //       item.rdFormLableName || '',
+      //     ).trim()}`;
+
+      //     const firstKey = `${String(
+      //       firstItem.rdFormElementNo,
+      //     ).trim()}_${String(firstItem.rdFormLableName || '').trim()}`;
+
+      //     if (currentKey !== firstKey) {
+      //       return null;
+      //     }
+
+      //     return renderQuestion3Form7(uniqueItems);
+      //   }
+
+      //   const monthItems = questionDetails.filter(
+      //     (x: any) =>
+      //       Number(x.rdFormElementId) === 9 &&
+      //       String(x.rdFormQuestionID) === String(item.rdFormQuestionID) &&
+      //       String(x.rdFormNo) === '7',
+      //   );
+
+      //   const firstElementMasterId = String(monthItems[0]?.elementmstid);
+
+      //   if (String(item.elementmstid) !== firstElementMasterId) {
+      //     return null;
+      //   }
+
+      //   return renderRadioCard(item);
+      // }
+
       case 9: {
+        const isQuestion3 =
+          String(item.rdFormQuestionID) === '3' && String(formNo) === '7';
+
+        if (isQuestion3) {
+          const question3Items = questionDetails.filter(
+            (x: any) =>
+              String(x.rdFormQuestionID) === '3' &&
+              String(x.rdFormElementId) === '9',
+          );
+
+          return renderQuestion3Form7(question3Items);
+        }
+
         const monthItems = questionDetails.filter(
           (x: any) =>
             Number(x.rdFormElementId) === 9 &&
-            String(x.rdFormQuestionID) === String(item.rdFormQuestionID),
+            String(x.rdFormQuestionID) === String(item.rdFormQuestionID) &&
+            String(x.rdFormNo) === '7',
         );
 
-        // Render all six cards only once
         const firstElementMasterId = String(monthItems[0]?.elementmstid);
 
         if (String(item.elementmstid) !== firstElementMasterId) {
@@ -3341,8 +4022,8 @@ const PhaseTwoScreen = ({ route, navigation }: any) => {
     const documentKey = item.apiValue?.dockey;
 
     if (!fileUrl) {
-      Alert.alert('Error', 'Document URL not available.');
-      // showCustomAlert('error', 'Document URL not available.');
+      //Alert.alert('Error', 'Document URL not available.');
+      showCustomAlert('error', 'Document URL not available.');
       return;
     }
 
@@ -3399,64 +4080,86 @@ const PhaseTwoScreen = ({ route, navigation }: any) => {
         return true;
       });
 
+    const filteredItems = sortedItems.filter(
+      (item: any, index: number, arr: any[]) => {
+        const isQuestion3 =
+          String(formNo) === '7' &&
+          String(item.rdFormQuestionID) === '3' &&
+          String(item.rdFormElementId) === '9';
+
+        if (!isQuestion3) return true;
+
+        // Render the complete Question 3 accordion only once
+        const firstIndex = arr.findIndex(
+          (x: any) =>
+            String(x.rdFormQuestionID) === '3' &&
+            String(x.rdFormElementId) === '9',
+        );
+
+        return index === firstIndex;
+      },
+    );
+
     return (
-      <View style={styles.formCard}>
+      <View>
         {sortedItems.length > 0 && (
-          <Text style={styles.cardTitle1}>
-            {formNo}.{activeStepIndex + 1}) :{' '}
-            {sortedItems[0].rdFormQuestionName}
-          </Text>
+          <View style={styles.questionHeaderCard}>
+            <Text style={styles.cardTitle1}>
+              {formNo}.{activeStepIndex + 1}) :{' '}
+              {sortedItems[0].rdFormQuestionName}
+            </Text>
+          </View>
         )}
 
-        {sortedItems.map((item, index) => (
-          <View
-            key={`${item.rdFormQuestionID}-${item.rdFormElementNo}-${item.elementmstid}`}
-          >
-            {renderDynamicElement(item)}
-          </View>
-        ))}
-
-        <View style={styles.actionButtonsContainer}>
-          <View style={styles.topActionRow}>
-            {!isFormFinalSubmitted && (
-              <TouchableOpacity
-                style={[styles.horizontalActionButton, styles.bdoSubmitButton]}
-                onPress={handleSubmit}
-                activeOpacity={0.8}
-              >
-                <Icon name="check-circle-outline" size={18} color="#FFFFFF" />
-
-                <Text style={styles.horizontalButtonText} numberOfLines={1}>
-                  SUBMIT
-                </Text>
-              </TouchableOpacity>
-            )}
-
-            {areAllStepsCompleted && (
-              <TouchableOpacity
-                style={[styles.horizontalActionButton, styles.bdoPreviewButton]}
-                onPress={handlePreview}
-                activeOpacity={0.8}
-              >
-                <Icon name="eye-outline" size={18} color="#FFFFFF" />
-
-                <Text style={styles.horizontalButtonText} numberOfLines={1}>
-                  PREVIEW
-                </Text>
-              </TouchableOpacity>
-            )}
-
-            <TouchableOpacity
-              style={[styles.horizontalActionButton, styles.bdoBackButton]}
-              onPress={handleBack}
-              activeOpacity={0.8}
+        <View style={styles.formCard}>
+          {filteredItems.map((item, index) => (
+            <View
+              //key={`${item.rdFormQuestionID}-${item.rdFormElementNo}-${item.elementmstid}-${index}`}
+              key={`${item.rdFormQuestionID}-${item.rdFormElementNo}-${item.elementmstid}-${index}`}
             >
-              <Icon name="arrow-left" size={18} color="#FFFFFF" />
+              {renderDynamicElement(item)}
+            </View>
+          ))}
 
-              <Text style={styles.horizontalButtonText} numberOfLines={1}>
-                BACK
-              </Text>
-            </TouchableOpacity>
+          <View style={styles.actionButtonsContainer}>
+            <View style={styles.topActionRow}>
+              {!isFormFinalSubmitted && (
+                <TouchableOpacity
+                  style={[
+                    styles.horizontalActionButton,
+                    styles.bdoSubmitButton,
+                  ]}
+                  onPress={handleSubmit}
+                  activeOpacity={0.8}
+                >
+                  <Icon name="check-circle-outline" size={18} color="#FFFFFF" />
+                  <Text style={styles.horizontalButtonText}>SUBMIT</Text>
+                </TouchableOpacity>
+              )}
+
+              {areAllStepsCompleted && (
+                <TouchableOpacity
+                  style={[
+                    styles.horizontalActionButton,
+                    styles.bdoPreviewButton,
+                  ]}
+                  onPress={handlePreview}
+                  activeOpacity={0.8}
+                >
+                  <Icon name="eye-outline" size={18} color="#FFFFFF" />
+                  <Text style={styles.horizontalButtonText}>PREVIEW</Text>
+                </TouchableOpacity>
+              )}
+
+              <TouchableOpacity
+                style={[styles.horizontalActionButton, styles.bdoBackButton]}
+                onPress={handleBack}
+                activeOpacity={0.8}
+              >
+                <Icon name="arrow-left" size={18} color="#FFFFFF" />
+                <Text style={styles.horizontalButtonText}>BACK</Text>
+              </TouchableOpacity>
+            </View>
           </View>
         </View>
       </View>
@@ -3597,47 +4300,47 @@ const PhaseTwoScreen = ({ route, navigation }: any) => {
           </View>
         </ScrollView>
 
-         <Modal
-                visible={logoutModalVisible}
-                transparent
-                animationType="fade"
-                statusBarTranslucent
-                onRequestClose={handleCancelLogout}
-              >
-                <View style={styles.modalOverlay}>
-                  <View style={styles.logoutCard}>
-                    <View style={styles.logoutIconContainer}>
-                      <Icon name="logout" size={30} color="#0B4FA3" />
-                    </View>
-        
-                    <Text style={styles.logoutTitle}>लॉग आऊट</Text>
-        
-                    <Text style={styles.logoutMessage}>
-                      तुम्हाला खात्रीने लॉग आऊट करायचे आहे का?
-                    </Text>
-        
-                    <View style={styles.logoutButtonRow}>
-                      <TouchableOpacity
-                        activeOpacity={0.8}
-                        style={styles.cancelButton}
-                        onPress={handleCancelLogout}
-                      >
-                        <Text style={styles.cancelButtonText}>रद्द करा</Text>
-                      </TouchableOpacity>
-        
-                      <TouchableOpacity
-                        activeOpacity={0.8}
-                        style={styles.logoutButton}
-                        onPress={handleConfirmLogout}
-                      >
-                        <Icon name="logout" size={18} color="#FFFFFF" />
-        
-                        <Text style={styles.logoutButtonText}>लॉग आऊट</Text>
-                      </TouchableOpacity>
-                    </View>
-                  </View>
-                </View>
-              </Modal>
+        <Modal
+          visible={logoutModalVisible}
+          transparent
+          animationType="fade"
+          statusBarTranslucent
+          onRequestClose={handleCancelLogout}
+        >
+          <View style={styles.modalOverlay}>
+            <View style={styles.logoutCard}>
+              <View style={styles.logoutIconContainer}>
+                <Icon name="logout" size={30} color="#0B4FA3" />
+              </View>
+
+              <Text style={styles.logoutTitle}>लॉग आऊट</Text>
+
+              <Text style={styles.logoutMessage}>
+                तुमचे सत्र समाप्त झाले आहे. कृपया पुन्हा लॉगिन करा.
+              </Text>
+
+              <View style={styles.logoutButtonRow}>
+                <TouchableOpacity
+                  activeOpacity={0.8}
+                  style={styles.cancelButton}
+                  onPress={handleCancelLogout}
+                >
+                  <Text style={styles.cancelButtonText}>रद्द करा</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  activeOpacity={0.8}
+                  style={styles.logoutButton}
+                  onPress={handleConfirmLogout}
+                >
+                  <Icon name="logout" size={18} color="#FFFFFF" />
+
+                  <Text style={styles.logoutButtonText}>लॉग आऊट</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          </View>
+        </Modal>
 
         <CustomAlert
           visible={alertVisible}
@@ -3670,7 +4373,6 @@ const PhaseTwoScreen = ({ route, navigation }: any) => {
               alignItems: 'center',
             }}
           >
-            {/* CLOSE */}
             <TouchableOpacity
               onPress={() => setPreviewImage(null)}
               activeOpacity={0.8}
@@ -3776,8 +4478,164 @@ const PhaseTwoScreen = ({ route, navigation }: any) => {
 export default PhaseTwoScreen;
 
 const styles = StyleSheet.create({
+  tableDisabledWrapper: {
+    position: 'relative',
+    borderRadius: 8,
+    overflow: 'hidden',
+  },
 
-   logoutIconContainer: {
+  disabledTable: {
+    backgroundColor: '#E5E7EB',
+  },
+
+  tableDisabledOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(220, 224, 230, 0.55)',
+    zIndex: 10,
+  },
+  question3SelectedFile: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#F0F8F3',
+    borderWidth: 1,
+    borderColor: '#C7E6D1',
+    borderRadius: 8,
+    padding: 10,
+    marginTop: 8,
+    gap: 8,
+  },
+
+  question3FileName: {
+    flex: 1,
+    fontSize: 13,
+    color: '#247344',
+  },
+  question3Fields: {
+    width: '100%',
+    paddingHorizontal: 14,
+    paddingVertical: 16,
+    flexDirection: 'column',
+  },
+
+  question3Field: {
+    width: '100%',
+    marginBottom: 18,
+  },
+
+  question3Label: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: '#333333',
+    marginBottom: 8,
+  },
+
+  question3Input: {
+    width: '100%',
+    minHeight: 48,
+    borderWidth: 1,
+    borderColor: '#C9CED4',
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: '#FFFFFF',
+    color: '#333333',
+    fontSize: 15,
+  },
+
+  question3Placeholder: {
+    fontSize: 15,
+    color: '#888888',
+  },
+
+  question3Container: {
+    width: '100%',
+    gap: 14,
+  },
+
+  question3MonthCard: {
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#D9E1E8',
+    borderRadius: 14,
+    overflow: 'hidden',
+  },
+
+  question3Content: {
+    padding: 15,
+    backgroundColor: '#FFFFFF',
+  },
+
+  question3FieldsContainer: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+  },
+
+  questionHeaderCard: {
+    backgroundColor: '#084A8A',
+    paddingVertical: 15,
+    paddingHorizontal: 16,
+    borderRadius: 30,
+    marginBottom: 12,
+    elevation: 3,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.15,
+    shadowRadius: 4,
+    borderLeftWidth: 6,
+    borderLeftColor: '#6da870',
+  },
+
+  cardTitle1: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: '#FFFFFF',
+    lineHeight: 23,
+  },
+  // topActionRow: {
+  //   flexDirection: 'row',
+  //   alignItems: 'stretch',
+  //   justifyContent: 'space-between',
+  //   gap: 8,
+  //   marginTop: 20,
+  // },
+
+  // horizontalActionButton: {
+  //   flex: 1,
+  //   minWidth: 0,
+  //   height: 65,
+  //   borderRadius: 12,
+  //   flexDirection: 'column',
+  //   alignItems: 'center',
+  //   justifyContent: 'center',
+  //   paddingHorizontal: 2,
+  //   gap: 4,
+  // },
+
+  // horizontalButtonText: {
+  //   color: '#FFFFFF',
+  //   fontSize: 10,
+  //   fontWeight: '700',
+  //   textAlign: 'center',
+  //   includeFontPadding: false,
+  //   flexShrink: 0,
+  // },
+
+  // bdoSubmitButton: {
+  //   backgroundColor: '#287D38',
+  // },
+
+  // bdoBackButton: {
+  //   backgroundColor: '#C92328',
+  // },
+
+  // bdoPreviewButton: {
+  //   backgroundColor: '#0755A0',
+  // },
+
+  logoutIconContainer: {
     width: 62,
     height: 62,
     borderRadius: 31,
@@ -3960,9 +4818,17 @@ const styles = StyleSheet.create({
   },
 
   table211UploadText: {
-    fontSize: 11,
+    fontSize: 12,
     color: '#084A8A',
     flex: 1,
+    fontWeight: '500',
+  },
+  table211UploadText1: {
+    fontSize: 12,
+    color: '#084A8A',
+    flex: 1,
+    fontWeight: '500',
+    paddingLeft: 5,
   },
 
   chooseFileButton: {
@@ -4124,6 +4990,7 @@ const styles = StyleSheet.create({
     fontSize: 13,
     marginLeft: 7,
     flex: 1,
+    fontWeight: '500',
   },
 
   month211TableWrapper: {
@@ -4206,49 +5073,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 5,
   },
 
-  //   tableScrollContent: {
-  //   paddingBottom: 5,
-  // },
-
-  // tableHeaderRow: {
-  //   flexDirection: 'row',
-  //   backgroundColor: COLORS.primary,
-  //   minHeight: 60,
-  // },
-
   tableRow: {
     flexDirection: 'row',
     backgroundColor: '#FFFFFF',
   },
-
-  // tableCell: {
-  //   width: 155,
-  //   minHeight: 60,
-  //   paddingHorizontal: 7,
-  //   paddingVertical: 8,
-  //   borderWidth: 0.5,
-  //   borderColor: '#D0D0D0',
-  //   alignItems: 'center',
-  //   justifyContent: 'center',
-  //   backgroundColor: '#FFFFFF',
-  // },
-
-  // tableHeaderCell: {
-  //   minHeight: 40,
-  //   color: '#FFFFFF',
-  //   fontSize: 12,
-  //   fontWeight: '700',
-  //   textAlign: 'center',
-  //   textAlignVertical: 'center',
-  //   paddingHorizontal: 6,
-  //   paddingVertical: 8,
-  // },
-
-  // tableCellText: {
-  //   fontSize: 12,
-  //   color: '#333333',
-  //   textAlign: 'center',
-  // },
 
   progressCircle: {
     width: 32,
@@ -4484,9 +5312,6 @@ const styles = StyleSheet.create({
     fontSize: 13,
     marginTop: 12,
   },
-  // tableRow: {
-  //   flexDirection: 'row',
-  // },
 
   tableCell: {
     width: 160,
@@ -4518,7 +5343,7 @@ const styles = StyleSheet.create({
   fieldLabel: {
     fontSize: 14,
     fontWeight: '500',
-    color: '#263238',
+    color: '#000',
     marginBottom: 8,
   },
 
@@ -4721,7 +5546,10 @@ const styles = StyleSheet.create({
 
   verticalSectionCard: {
     backgroundColor: '#FFFFFF',
-    borderRadius: 13,
+    borderTopLeftRadius: 30,
+    borderTopRightRadius: 30,
+    borderBottomLeftRadius: 13,
+    borderBottomRightRadius: 13,
     marginBottom: 14,
     overflow: 'hidden',
     borderWidth: 1,
@@ -4818,12 +5646,12 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '700',
   },
-  cardTitle1: {
-    color: COLORS.textPrimary,
-    fontSize: 15,
-    fontWeight: '700',
-    paddingTop: 12,
-  },
+  // cardTitle1: {
+  //   color: COLORS.textPrimary,
+  //   fontSize: 15,
+  //   fontWeight: '700',
+  //   paddingTop: 12,
+  // },
 
   cardSubtitle: {
     color: COLORS.textSecondary,

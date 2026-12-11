@@ -102,8 +102,6 @@ const AppNavigator = () => {
   const [isDIV, setIsDIV] = useState<boolean | null>(null);
   const [isSTA, setIsSTA] = useState<boolean | null>(null);
 
-  const [loadingRole, setLoadingRole] = useState(true);
-
   useEffect(() => {
     const loadBDOFlag = async () => {
       if (!token) {
@@ -136,11 +134,6 @@ const AppNavigator = () => {
     loadBDOFlag();
   }, [token]);
 
-  // // 🔄 While checking auth → show Splash
-  // if (loading) {
-  //   return <SplashScreen />;
-  // }
-
   if (token && isBDO === null) {
     return (
       <View
@@ -154,6 +147,7 @@ const AppNavigator = () => {
       </View>
     );
   }
+
   if (loading) {
     return (
       <View
@@ -167,51 +161,6 @@ const AppNavigator = () => {
       </View>
     );
   }
-
-  // return (
-  //   <NavigationContainer>
-  //     <Stack.Navigator screenOptions={{ headerShown: false }}>
-  //       {!token ? (
-  //         <>
-  //           <Stack.Screen name="Login" component={LoginScreen} />
-  //           <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
-  //           <Stack.Screen name="ResetPassword" component={ResetPassword} />
-
-  //         </>
-  //       ) : (
-  //         <>
-  //           {/* ✅ LOGGED IN FLOW */}
-  //           <Stack.Screen name="Home">
-  //             {() => (
-  //               <DrawerNavigator
-  //                 userID={userID!}
-  //                 bearerToken={token!}
-  //               />
-  //             )}
-  //           </Stack.Screen>
-
-  //           <Stack.Screen name="Profile" component={ProfileScreen} />
-  //           <Stack.Screen name="FormScreen" component={FormScreen} />
-  //           <Stack.Screen name="Mul_Prashnavali" component={Mul_Prashnavali} />
-
-  //           <Stack.Screen name="Form1" component={Form1} />
-  //           <Stack.Screen name="Form2" component={Form2} />
-  //           <Stack.Screen name="Form3" component={Form3} />
-  //           <Stack.Screen name="Form4" component={Form4} />
-  //           <Stack.Screen name="Form5" component={Form5} />
-  //           <Stack.Screen name="Form6" component={Form6} />
-  //           <Stack.Screen name="Form7" component={Form7} />
-  //           <Stack.Screen name="Form8" component={Form8} />
-  //           <Stack.Screen name="PdfViewer" component={PdfViewer} />
-  //           {/* <Stack.Screen name="BDODashboard" component ={BDODashboard} /> */}
-  //            <Stack.Screen name="StageForm1" component={StageForm1} />
-  //             <Stack.Screen name="StageForm2" component={StageForm2} />
-
-  //         </>
-  //       )}
-  //     </Stack.Navigator>
-  //   </NavigationContainer>
-  // );
 
   return (
     <NavigationContainer>
@@ -232,8 +181,6 @@ const AppNavigator = () => {
           </>
         ) : isBDO || isCEO || isDIV || isSTA ? (
           <>
-            {/* BDO USER */}
-
             <Stack.Screen name="BDOHome">
               {() => (
                 <BDODrawerNavigator userID={userID!} bearerToken={token!} />
@@ -265,32 +212,9 @@ const AppNavigator = () => {
               component={CEOPreviewScreen}
             />
 
-            <Stack.Screen
-              name="GrampanchayatReportScreen"
-              component={GrampanchayatReportScreen}
-            />
+           
 
-            <Stack.Screen
-              name="LDMSReportScreen"
-              component={LDMSReportScreen}
-            />
-            <Stack.Screen
-              name="WeeklyVisitReportScreen"
-              component={WeeklyVisitReportScreen}
-            />
-            <Stack.Screen
-              name="GPMarksReportScreen"
-              component={GPMarksReportScreen}
-            />
-            <Stack.Screen
-              name="ScrutinyReportScreen"
-              component={ScrutinyReportScreen}
-            />
-
-            <Stack.Screen
-              name="WeekReportScreen"
-              component={WeekReportScreen}
-            />
+          
 
             <Stack.Screen name="NewsFieldScreen" component={NewsFieldScreen} />
 
@@ -312,11 +236,35 @@ const AppNavigator = () => {
           </>
         ) : (
           <>
-            {/* NORMAL USER */}
-
             <Stack.Screen name="Home">
               {() => <DrawerNavigator userID={userID!} bearerToken={token!} />}
             </Stack.Screen>
+              <Stack.Screen
+              name="WeekReportScreen"
+              component={WeekReportScreen}
+            />
+
+             <Stack.Screen
+              name="GrampanchayatReportScreen"
+              component={GrampanchayatReportScreen}
+            />
+
+            <Stack.Screen
+              name="LDMSReportScreen"
+              component={LDMSReportScreen}
+            />
+            <Stack.Screen
+              name="WeeklyVisitReportScreen"
+              component={WeeklyVisitReportScreen}
+            />
+            <Stack.Screen
+              name="GPMarksReportScreen"
+              component={GPMarksReportScreen}
+            />
+            <Stack.Screen
+              name="ScrutinyReportScreen"
+              component={ScrutinyReportScreen}
+            />
 
             <Stack.Screen name="Profile" component={ProfileScreen} />
 

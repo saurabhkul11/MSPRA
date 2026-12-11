@@ -80,6 +80,9 @@ interface Step {
 
 const NewPhaseTwoScreen = ({ route, navigation }: any) => {
   const { token, username, userID } = useAuth();
+
+  const { logout } = useAuth();
+
   const villageName = '191907';
   const villageId = 15629;
   const { formNo } = route.params;
@@ -151,6 +154,7 @@ const NewPhaseTwoScreen = ({ route, navigation }: any) => {
   const [datePicker211Cell, setDatePicker211Cell] = useState<string | null>(
     null,
   );
+  const [logoutModalVisible, setLogoutModalVisible] = useState(false);
 
   const menuItems = [
     { id: 1, title: 'Version 2 - 1) सुशासनयुक्त पंचायत (Good Governance )' },
@@ -173,6 +177,7 @@ const NewPhaseTwoScreen = ({ route, navigation }: any) => {
     },
     { id: 8, title: 'Version 2 - 8) नाविन्यपूर्ण उपक्रम ( उद्दिष्ट ५)' },
   ];
+
   const selectedMenuItem = menuItems.find(item => item.id === Number(formNo));
 
   const getTableCellKey = (cell: any) => {
@@ -210,6 +215,19 @@ const NewPhaseTwoScreen = ({ route, navigation }: any) => {
     }
   };
 
+  const handleLogout = () => {
+    setLogoutModalVisible(true);
+  };
+
+  const handleCancelLogout = () => {
+    setLogoutModalVisible(false);
+  };
+
+  const handleConfirmLogout = async () => {
+    setLogoutModalVisible(false);
+    await logout();
+  };
+
   const getFormDetails = async () => {
     try {
       setLoading(true);
@@ -232,6 +250,11 @@ const NewPhaseTwoScreen = ({ route, navigation }: any) => {
       });
 
       const result = await response.json();
+
+      if (response.status === 401) {
+        handleLogout();
+        return;
+      }
 
       console.log('FORM List Response:', result);
 
@@ -1124,7 +1147,6 @@ const NewPhaseTwoScreen = ({ route, navigation }: any) => {
     return payload;
   };
 
-
   const getDatePayload = (questionId: string) => {
     if (String(formNo) === '7' && String(questionId) === '1') {
       const payload: any[] = [];
@@ -1758,7 +1780,6 @@ const NewPhaseTwoScreen = ({ route, navigation }: any) => {
         result?.responseMessage || 'Stage 1 data submitted successfully.',
       );
 
-
       navigation.goBack();
     } catch (error: any) {
       console.error('Phase2 SUBMIT ERROR:', error);
@@ -2113,105 +2134,176 @@ const NewPhaseTwoScreen = ({ route, navigation }: any) => {
     }
   };
 
+  const getDropdownValue = (elementMasterId: string) => {
+    const element = bdoElementValues.find(
+      x => String(x.elementMasterId) === String(elementMasterId),
+    );
+
+    if (!element) {
+      return '';
+    }
+    if (element.value !== undefined && element.value !== null) {
+      return String(element.value);
+    }
+
+    const selectedOption = element.dropDownList?.find(
+      (option: any) =>
+        option.ddVal !== undefined &&
+        option.ddVal !== null &&
+        String(option.ddVal).trim() !== '',
+    );
+
+    return selectedOption ? String(selectedOption.ddVal) : '';
+  };
+
   const isTextBoxReadOnly = (elementMasterId: string) => {
-    const dropdown1 = bdoElementValues.find(
-      x => String(x.elementMasterId) === '1',
-    );
-    const dropdown2 = bdoElementValues.find(
-      x => String(x.elementMasterId) === '6',
-    );
+    const dropdown1 = getDropdownValue('1');
+    const dropdown2 = getDropdownValue('6');
+    const dropdown3 = getDropdownValue('18');
+    const dropdown4 = getDropdownValue('20');
+    const dropdown5 = getDropdownValue('22');
+    const dropdown6 = getDropdownValue('61');
+    const dropdown7 = getDropdownValue('77');
+    const dropdown8 = getDropdownValue('180');
 
-    const dropdown3 = bdoElementValues.find(
-      x => String(x.elementMasterId) === '18',
-    );
-    const dropdown4 = bdoElementValues.find(
-      x => String(x.elementMasterId) === '20',
-    );
-
-    const dropdown5 = bdoElementValues.find(
-      x => String(x.elementMasterId) === '22',
-    );
-
-    const dropdown6 = bdoElementValues.find(
-      x => String(x.elementMasterId) === '61',
-    );
-
-    const dropdown7 = bdoElementValues.find(
-      x => String(x.elementMasterId) === '77',
-    );
-
-    const dropdown8 = bdoElementValues.find(
-      x => String(x.elementMasterId) === '180',
-    );
-
-    const dropdown9 = bdoElementValues.find(
-      x => String(x.elementMasterId) === '180',
-    );
-
-    const dropdown10 = bdoElementValues.find(
-      x => String(x.elementMasterId) === '251',
-    );
-
-    if (
-      ['2', '4'].includes(elementMasterId) &&
-      String(dropdown1?.value) === '2'
-    ) {
+    if (['2', '4'].includes(elementMasterId) && dropdown1 === '2') {
       return true;
     }
 
-    if (
-      ['10', '11'].includes(elementMasterId) &&
-      String(dropdown2?.value) === '4'
-    ) {
+    if (['10', '11'].includes(elementMasterId) && dropdown2 === '4') {
       return true;
     }
 
-    if (
-      ['19', '20', '21'].includes(elementMasterId) &&
-      String(dropdown3?.value) === '10'
-    ) {
+    if (['19', '20', '21'].includes(elementMasterId) && dropdown3 === '10') {
       return true;
     }
 
-    if (['21'].includes(elementMasterId) && String(dropdown4?.value) === '12') {
-      return true;
-    }
-    if (
-      ['23', '24'].includes(elementMasterId) &&
-      String(dropdown5?.value) === '14'
-    ) {
+    if (elementMasterId === '21' && dropdown4 === '12') {
       return true;
     }
 
-    if (['62'].includes(elementMasterId) && String(dropdown6?.value) === '28') {
+    if (['23', '24'].includes(elementMasterId) && dropdown5 === '14') {
       return true;
     }
 
-    if (['78'].includes(elementMasterId) && String(dropdown7?.value) === '30') {
-      return true;
-    }
-    if (
-      ['181'].includes(elementMasterId) &&
-      String(dropdown8?.value) === '55'
-    ) {
-      return true;
-    }
-    if (
-      ['183', '187'].includes(elementMasterId) &&
-      String(dropdown9?.value) === '56'
-    ) {
+    if (elementMasterId === '62' && dropdown6 === '28') {
       return true;
     }
 
-    if (
-      ['241'].includes(elementMasterId) &&
-      String(dropdown9?.value) === '56'
-    ) {
+    if (elementMasterId === '78' && dropdown7 === '30') {
+      return true;
+    }
+
+    if (elementMasterId === '181' && dropdown8 === '55') {
+      return true;
+    }
+
+    if (['183', '187', '241'].includes(elementMasterId) && dropdown8 === '56') {
       return true;
     }
 
     return false;
   };
+
+  // const isTextBoxReadOnly = (elementMasterId: string) => {
+  //   const dropdown1 = bdoElementValues.find(
+  //     x => String(x.elementMasterId) === '1',
+  //   );
+  //   const dropdown2 = bdoElementValues.find(
+  //     x => String(x.elementMasterId) === '6',
+  //   );
+
+  //   const dropdown3 = bdoElementValues.find(
+  //     x => String(x.elementMasterId) === '18',
+  //   );
+  //   const dropdown4 = bdoElementValues.find(
+  //     x => String(x.elementMasterId) === '20',
+  //   );
+
+  //   const dropdown5 = bdoElementValues.find(
+  //     x => String(x.elementMasterId) === '22',
+  //   );
+
+  //   const dropdown6 = bdoElementValues.find(
+  //     x => String(x.elementMasterId) === '61',
+  //   );
+
+  //   const dropdown7 = bdoElementValues.find(
+  //     x => String(x.elementMasterId) === '77',
+  //   );
+
+  //   const dropdown8 = bdoElementValues.find(
+  //     x => String(x.elementMasterId) === '180',
+  //   );
+
+  //   const dropdown9 = bdoElementValues.find(
+  //     x => String(x.elementMasterId) === '180',
+  //   );
+
+  //   const dropdown10 = bdoElementValues.find(
+  //     x => String(x.elementMasterId) === '251',
+  //   );
+
+  //   if (
+  //     ['2', '4'].includes(elementMasterId) &&
+  //     String(dropdown1?.value) === '2'
+  //   ) {
+  //     return true;
+  //   }
+
+  //   if (
+  //     ['10', '11'].includes(elementMasterId) &&
+  //     String(dropdown2?.value) === '4'
+  //   ) {
+  //     return true;
+  //   }
+
+  //   if (
+  //     ['19', '20', '21'].includes(elementMasterId) &&
+  //     String(dropdown3?.value) === '10'
+  //   ) {
+  //     return true;
+  //   }
+
+  //   if (['21'].includes(elementMasterId) && String(dropdown4?.value) === '12') {
+  //     return true;
+  //   }
+  //   if (
+  //     ['23', '24'].includes(elementMasterId) &&
+  //     String(dropdown5?.value) === '14'
+  //   ) {
+  //     return true;
+  //   }
+
+  //   if (['62'].includes(elementMasterId) && String(dropdown6?.value) === '28') {
+  //     return true;
+  //   }
+
+  //   if (['78'].includes(elementMasterId) && String(dropdown7?.value) === '30') {
+  //     return true;
+  //   }
+  //   if (
+  //     ['181'].includes(elementMasterId) &&
+  //     String(dropdown8?.value) === '55'
+  //   ) {
+  //     return true;
+  //   }
+  //   if (
+  //     ['183', '187'].includes(elementMasterId) &&
+  //     String(dropdown9?.value) === '56'
+  //   ) {
+  //     return true;
+  //   }
+
+  //   if (
+  //     ['241'].includes(elementMasterId) &&
+  //     String(dropdown9?.value) === '56'
+  //   ) {
+  //     return true;
+  //   }
+
+  //   return false;
+  // };
 
   const renderTextBox = (item: any) => {
     const apiValue = item.apiValue?.value;
@@ -3140,11 +3232,22 @@ const NewPhaseTwoScreen = ({ route, navigation }: any) => {
   };
 
   const renderRadioCard = (item: any) => {
-    // Get all six month records for Element ID 9
-    const monthItems = questionDetails.filter(
-      (x: any) =>
-        Number(x.rdFormElementId) === 9 &&
-        String(x.rdFormQuestionID) === String(item.rdFormQuestionID),
+    // const monthItems = questionDetails.filter(
+    //   (x: any) =>
+    //     Number(x.rdFormElementId) === 9 &&
+    //     String(x.rdFormQuestionID) === String(item.rdFormQuestionID),
+    // );
+
+    const monthItems = Array.from(
+      new Map(
+        questionDetails
+          .filter(
+            (x: any) =>
+              Number(x.rdFormElementId) === 9 &&
+              String(x.rdFormQuestionID) === String(item.rdFormQuestionID),
+          )
+          .map((x: any) => [String(x.elementmstid), x]),
+      ).values(),
     );
 
     return (
@@ -3285,22 +3388,57 @@ const NewPhaseTwoScreen = ({ route, navigation }: any) => {
       case 7:
         return renderDatePicker(item);
 
+      // case 9: {
+      //   const monthItems = questionDetails.filter(
+      //     (x: any) =>
+      //       Number(x.rdFormElementId) === 9 &&
+      //       String(x.rdFormQuestionID) === String(item.rdFormQuestionID),
+      //   );
+
+      //   // Render all six cards only once
+      //   const firstElementMasterId = String(monthItems[0]?.elementmstid);
+
+      //   if (String(item.elementmstid) !== firstElementMasterId) {
+      //     return null;
+      //   }
+
+      //   return renderRadioCard(item);
+      // }
+
+
+
+      // case 9: {
+      //   const firstIndex = questionDetails.findIndex(
+      //     (x: any) =>
+      //       Number(x.rdFormElementId) === 9 &&
+      //       String(x.rdFormQuestionID) === String(item.rdFormQuestionID),
+      //   );
+
+      //   const currentIndex = questionDetails.indexOf(item);
+
+      //   if (currentIndex !== firstIndex) {
+      //     return null;
+      //   }
+
+      //   return renderRadioCard(item);
+      // }
+
+
       case 9: {
-        const monthItems = questionDetails.filter(
-          (x: any) =>
-            Number(x.rdFormElementId) === 9 &&
-            String(x.rdFormQuestionID) === String(item.rdFormQuestionID),
-        );
+  const firstIndex = questionDetails.findIndex(
+    (x: any) =>
+      Number(x.rdFormElementId) === 9 &&
+      String(x.rdFormQuestionID) === String(item.rdFormQuestionID),
+  );
 
-        // Render all six cards only once
-        const firstElementMasterId = String(monthItems[0]?.elementmstid);
+  const currentIndex = questionDetails.indexOf(item);
 
-        if (String(item.elementmstid) !== firstElementMasterId) {
-          return null;
-        }
+  if (currentIndex !== firstIndex) {
+    return null;
+  }
 
-        return renderRadioCard(item);
-      }
+  return renderRadioCard(item);
+}
 
       default:
         return null;
@@ -3585,6 +3723,49 @@ const NewPhaseTwoScreen = ({ route, navigation }: any) => {
             </View>
           </View>
         )}
+
+        <Modal
+          visible={logoutModalVisible}
+          transparent
+          animationType="fade"
+          statusBarTranslucent
+          onRequestClose={handleCancelLogout}
+        >
+          <View style={styles.modalOverlay}>
+            <View style={styles.logoutCard}>
+              <View style={styles.logoutIconContainer}>
+                <Icon name="logout" size={30} color="#0B4FA3" />
+              </View>
+
+              <Text style={styles.logoutTitle}>लॉग आऊट</Text>
+
+              <Text style={styles.logoutMessage}>
+                तुमचे सत्र समाप्त झाले आहे. कृपया पुन्हा लॉगिन करा.
+              </Text>
+
+              <View style={styles.logoutButtonRow}>
+                <TouchableOpacity
+                  activeOpacity={0.8}
+                  style={styles.cancelButton}
+                  onPress={handleCancelLogout}
+                >
+                  <Text style={styles.cancelButtonText}>रद्द करा</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  activeOpacity={0.8}
+                  style={styles.logoutButton}
+                  onPress={handleConfirmLogout}
+                >
+                  <Icon name="logout" size={18} color="#FFFFFF" />
+
+                  <Text style={styles.logoutButtonText}>लॉग आऊट</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          </View>
+        </Modal>
+
         <Modal
           visible={previewImage !== null}
           transparent={true}
@@ -3705,6 +3886,101 @@ const NewPhaseTwoScreen = ({ route, navigation }: any) => {
 export default NewPhaseTwoScreen;
 
 const styles = StyleSheet.create({
+
+ 
+  cancelButton: {
+    flex: 1,
+    height: 48,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+    backgroundColor: '#F8FAFC',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+
+  cancelButtonText: {
+    color: '#475569',
+    fontSize: 15,
+    fontWeight: '600',
+  },
+
+  logoutIconContainer: {
+    width: 62,
+    height: 62,
+    borderRadius: 31,
+    backgroundColor: '#E7F0FB',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 16,
+  },
+
+  logoutButton: {
+    flex: 1,
+    height: 48,
+    borderRadius: 10,
+    backgroundColor: '#0B4FA3',
+    flexDirection: 'row',
+    gap: 7,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+
+  logoutButtonText: {
+    color: '#FFFFFF',
+    fontSize: 15,
+    fontWeight: '700',
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(15, 23, 42, 0.55)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 24,
+  },
+
+  logoutCard: {
+    width: '100%',
+    maxWidth: 380,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 18,
+    paddingHorizontal: 22,
+    paddingTop: 28,
+    paddingBottom: 22,
+    alignItems: 'center',
+
+    elevation: 10,
+
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 5,
+    },
+    shadowOpacity: 0.15,
+    shadowRadius: 10,
+  },
+
+  logoutTitle: {
+    fontSize: 20,
+    fontWeight: '700',
+    color: '#1E293B',
+    marginBottom: 8,
+  },
+
+  logoutMessage: {
+    fontSize: 14,
+    color: '#64748B',
+    textAlign: 'center',
+    lineHeight: 21,
+    marginBottom: 24,
+  },
+
+  logoutButtonRow: {
+    flexDirection: 'row',
+    width: '100%',
+    gap: 12,
+  },
+
   table211HeaderCell: {
     backgroundColor: '#808080', // Grey header
   },
@@ -3959,6 +4235,7 @@ const styles = StyleSheet.create({
     color: '#222222',
     fontSize: 13,
     marginLeft: 7,
+    fontWeight: '500',
     flex: 1,
   },
 
